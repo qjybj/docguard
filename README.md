@@ -15,7 +15,7 @@
 | 论文 | ⬜ 未开始 | `docs/03-论文/` |
 | 答辩 | ⬜ 未开始 | `docs/04-答辩/` |
 | GitHub 推送 | ⚠️ 网络不稳，方案待选 | `contributions/GitHub访问.md` |
-| 项目骨架 | 🟡 `docguard check` 可运行（4 条规则 / 11 个测试） | `src/docguard/` |
+| 项目骨架 | 🟢 `check` + `verify` 可用（9 条规则 / 16 个测试） | `src/docguard/` |
 
 ## 四阶段路线
 
@@ -59,6 +59,7 @@ py -3.11 -m venv .venv
 pip install -e ".[dev]"
 
 docguard check examples/demo.md
+docguard verify spike/out/demo_good.docx
 pytest
 ```
 

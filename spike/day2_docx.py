@@ -25,7 +25,7 @@ A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
 
 
 def run(cmd):
-    result = subprocess.run(cmd, capture_output=True)
+    result = subprocess.run(cmd, capture_output=True, check=False)
     if result.returncode != 0:
         print(result.stderr.decode("utf-8", "replace"))
         raise SystemExit(f"命令失败：{' '.join(cmd)}")
