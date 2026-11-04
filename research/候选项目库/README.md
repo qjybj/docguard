@@ -22,6 +22,22 @@
 | D | [apache/superset](https://github.com/apache/superset) | 75,402 | Python | 2026-11-04 | 618 | Apache-2.0 | 中–高 | ✅ |
 | E | [syncthing/syncthing](https://github.com/syncthing/syncthing) | 90,053 | Go | 2026-11-04 | 398 | MPL-2.0 | 中 | ✅ |
 | E | [yjs/yjs](https://github.com/yjs/yjs) | 23,020 | JavaScript | 2026-11-02 | 160 | 自定义 | 中 | ✅ |
+| F | [vuejs/core](https://github.com/vuejs/core) | 54,826 | TypeScript | 2026-11-04 | 945 | MIT | 中 | ✅ |
+| F | [vitejs/vite](https://github.com/vitejs/vite) | 83,714 | TypeScript | 2026-11-04 | 836 | MIT | 中 | ✅ |
+| F | [element-plus/element-plus](https://github.com/element-plus/element-plus) | 27,834 | TypeScript | 2026-11-03 | 1,177 | MIT | 低–中 | ✅ |
+| F | [ant-design/ant-design](https://github.com/ant-design/ant-design) | 100,067 | TypeScript | 2026-11-04 | 1,146 | MIT | 中 | ✅ |
+| F | [vueuse/vueuse](https://github.com/vueuse/vueuse) | 22,398 | TypeScript | 2026-10-31 | 404 | MIT | 低 | ✅ |
+| F | [unocss/unocss](https://github.com/unocss/unocss) | 18,989 | TypeScript | 2026-11-03 | 116 | 待核 | 中 | ✅ |
+
+**新手标签速查（F 方向，建议优先从这里挑 PR）**
+
+| 仓库 | 标签 |
+|---|---|
+| vuejs/core | `good first issue`、`easy to merge`、`help wanted` |
+| vitejs/vite | `good first issue`、`help wanted` |
+| element-plus/element-plus | `Contribution::Good For First Time Contributor`、`Contribution::Help Wanted` |
+
+GitHub 搜索语法：`repo:element-plus/element-plus is:issue is:open label:"Contribution::Good For First Time Contributor"`
 
 说明：
 - **开放 issue/PR** 是 GitHub 的 `open_issues_count`，含 PR，不等于"待解决 bug"。
