@@ -15,7 +15,7 @@
 | 论文 | ⬜ 未开始 | `docs/03-论文/` |
 | 答辩 | ⬜ 未开始 | `docs/04-答辩/` |
 | GitHub 推送 | ⚠️ 网络不稳，方案待选 | `contributions/GitHub访问.md` |
-| 远端仓库 | ⬜ 未创建（本地已 init） | 待定 GitHub / Gitee |
+| 项目骨架 | 🟡 `docguard check` 可运行（4 条规则 / 11 个测试） | `src/docguard/` |
 
 ## 四阶段路线
 
@@ -44,10 +44,35 @@ oss-course/
 │  ├─ 候选项目库/            候选上游项目索引 + 项目卡片
 │  └─ 三个问题.md            问题定义标准与候选问题
 ├─ contributions/            PR 追踪表、贡献日志、上游环境搭建记录
-├─ src/                      自建项目（定题后填充）
+├─ src/docguard/             DocGuard 源码（check 已可运行）
 ├─ notes/                    技术笔记、阅读笔记
 └─ assets/                   截图、架构图、演示素材
 ```
+
+## DocGuard 快速开始
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m docguard check examples/demo.md
+python -m unittest discover -s tests -v
+```
+
+输出示例：
+
+```text
+examples\demo.md: 7 个问题
+
+   3:1   ZH-005  标题后建议空一行
+   4:2   ZH-001  中英文之间建议加空格
+   4:8   ZH-001  中英文之间建议加空格
+   5:3   ZH-003  中文内容建议使用中文引号“”
+   6:9   ZH-004  行尾有多余空格
+   7:1   ZH-005  标题前建议空一行
+   7:1   ZH-005  标题后建议空一行
+```
+
+已实现 4 条规则：ZH-001 中英文空格、ZH-003 中文引号、ZH-004 行尾空格、ZH-005 标题空行。
+编号与状态见 `docs/规则清单.md`；设计说明见 `docs/01-选题/自动修复与预览设计.md`。
 
 ## 工作约定
 
