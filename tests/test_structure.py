@@ -1,0 +1,53 @@
+import unittest
+
+from docguard.engine import check_text
+
+
+def hits(text: str, rule: str):
+    return [item for item in check_text(text) if item.rule == rule]
+
+
+class HeadingLevelTest(unittest.TestCase):
+    def test_detects_jump(self):
+        self.assertTrue(hits("# 一级\n\n### 三级\n", "ST-001"))
+
+    def test_continuous_ok(self):
+        self.assertFalse(hits("# 一级\n\n## 二级\n\n### 三级\n", "ST-001"))
+
+    def test_first_heading_not_level_one(self):
+        self.assertTrue(hits("## 二级\n", "ST-001"))
+
+    def test_code_block_ignored(self):
+        self.assertFalse(hits("```\n# 一级\n### 三级\n```\n", "ST-001"))
+
+
+class CaptionNumberTest(unittest.TestCase):
+    def test_gap(self):
+        text = "图 1-1 A\n\n图 1-2 B\n\n图 1-4 C\n"
+        self.assertTrue(hits(text, "ST-002"))
+
+    def test_duplicate(self):
+        text = "图 1-1 A\n\n图 1-1 B\n"
+        self.assertTrue(hits(text, "ST-002"))
+
+    def test_continuous_ok(self):
+        text = "图 1-1 A\n\n图 1-2 B\n\n图 1-3 C\n"
+        self.assertFalse(hits(text, "ST-002"))
+
+    def test_table_numbering(self):
+        text = "表 1-1 A\n\n表 1-3 B\n"
+        self.assertTrue(hits(text, "ST-002"))
+
+
+class CaptionReferenceTest(unittest.TestCase):
+    def test_missing_caption(self):
+        text = "图 1-1 A\n\n见图 2。\n"
+        self.assertTrue(hits(text, "ST-003"))
+
+    def test_existing_caption(self):
+        text = "图 1-1 A\n\n见图 1-1。\n"
+        self.assertFalse(hits(text, "ST-003"))
+
+
+if __name__ == "__main__":
+    unittest.main()

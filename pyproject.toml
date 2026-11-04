@@ -7,7 +7,7 @@ name = "docguard-cli"
 version = "0.1.0"
 description = "中文课程文档质量门禁：检查、安全修复、docx 转换与保真校验"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "DocGuard contributors" }]
 dependencies = ["python-docx>=1.1"]

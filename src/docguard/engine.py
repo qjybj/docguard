@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 from .model import Edit, Issue
-from .rules.zh import RULES
+from .rules.structure import RULES as STRUCTURE_RULES
+from .rules.zh import RULES as ZH_RULES
+
+RULES = ZH_RULES + STRUCTURE_RULES
 
 
 def check_text(text: str, rules: list | None = None) -> list[Issue]:
