@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass
@@ -14,7 +13,7 @@ class Issue:
     message: str
     severity: str = "warning"  # error / warning / info
     fixable: bool = False
-    suggestion: Optional[str] = None
+    suggestion: str | None = None
 
 
 @dataclass

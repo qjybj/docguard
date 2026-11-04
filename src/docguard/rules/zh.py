@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import List
 
 from ..model import Edit, Issue
 from .base import Rule, mask_code, pos_to_line_col
@@ -35,7 +34,7 @@ class ZhSpaceRule(Rule):
             ):
                 yield i
 
-    def check(self, text: str) -> List[Issue]:
+    def check(self, text: str) -> list[Issue]:
         masked = mask_code(text)
         issues = []
         for i in self._boundaries(masked):
@@ -52,7 +51,7 @@ class ZhSpaceRule(Rule):
             )
         return issues
 
-    def fix(self, text: str) -> List[Edit]:
+    def fix(self, text: str) -> list[Edit]:
         masked = mask_code(text)
         return [
             Edit(start=i + 1, end=i + 1, replacement=" ", rule=self.id)
@@ -67,7 +66,7 @@ class ZhQuoteRule(Rule):
     description = "中文内容使用英文引号"
     fixable = False
 
-    def check(self, text: str) -> List[Issue]:
+    def check(self, text: str) -> list[Issue]:
         masked = mask_code(text)
         issues = []
         for match in QUOTE_RE.finditer(masked):
@@ -93,7 +92,7 @@ class ZhTrailingSpaceRule(Rule):
     description = "行尾多余空格"
     fixable = True
 
-    def check(self, text: str) -> List[Issue]:
+    def check(self, text: str) -> list[Issue]:
         issues = []
         for offset, line in _lines_with_offset(text):
             body = line.rstrip("\r\n")
@@ -112,7 +111,7 @@ class ZhTrailingSpaceRule(Rule):
             )
         return issues
 
-    def fix(self, text: str) -> List[Edit]:
+    def fix(self, text: str) -> list[Edit]:
         edits = []
         for offset, line in _lines_with_offset(text):
             body = line.rstrip("\r\n")
@@ -136,7 +135,7 @@ class ZhHeadingBlankRule(Rule):
     description = "标题前后缺少空行"
     fixable = False
 
-    def check(self, text: str) -> List[Issue]:
+    def check(self, text: str) -> list[Issue]:
         lines = text.splitlines()
         issues = []
         for index, line in enumerate(lines):

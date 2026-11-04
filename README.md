@@ -51,10 +51,22 @@ oss-course/
 
 ## DocGuard 快速开始
 
+需要 Python 3.11+（`py -0p` 查看已装版本）。
+
 ```powershell
-$env:PYTHONPATH = "src"
-python -m docguard check examples/demo.md
-python -m unittest discover -s tests -v
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+
+docguard check examples/demo.md
+pytest
+```
+
+如果激活脚本被执行策略拦截，改用绝对路径调用：
+
+```powershell
+.\.venv\Scripts\python.exe -m docguard check examples/demo.md
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 输出示例：

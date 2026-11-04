@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import List
 
 from ..model import Edit, Issue
 
@@ -13,10 +12,10 @@ class Rule:
     description = ""
     fixable = False
 
-    def check(self, text: str) -> List[Issue]:
+    def check(self, text: str) -> list[Issue]:
         raise NotImplementedError
 
-    def fix(self, text: str) -> List[Edit]:
+    def fix(self, text: str) -> list[Edit]:
         return []
 
 

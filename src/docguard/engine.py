@@ -1,28 +1,26 @@
 from __future__ import annotations
 
-from typing import List, Optional
-
 from .model import Edit, Issue
 from .rules.zh import RULES
 
 
-def check_text(text: str, rules: Optional[list] = None) -> List[Issue]:
+def check_text(text: str, rules: list | None = None) -> list[Issue]:
     """对文本跑全部规则，按位置排序返回。"""
     rules = RULES if rules is None else rules
-    issues: List[Issue] = []
+    issues: list[Issue] = []
     for rule in rules:
         issues.extend(rule.check(text))
     return sorted(issues, key=lambda item: (item.line, item.column, item.rule))
 
 
-def collect_edits(text: str, rules: Optional[list] = None) -> List[Edit]:
+def collect_edits(text: str, rules: list | None = None) -> list[Edit]:
     rules = RULES if rules is None else rules
-    edits: List[Edit] = []
+    edits: list[Edit] = []
     for rule in rules:
         edits.extend(rule.fix(text))
 
     seen = set()
-    unique: List[Edit] = []
+    unique: list[Edit] = []
     for edit in sorted(edits, key=lambda e: (e.start, e.end, e.rule)):
         key = (edit.start, edit.end, edit.rule)
         if key in seen:
@@ -32,7 +30,7 @@ def collect_edits(text: str, rules: Optional[list] = None) -> List[Edit]:
     return unique
 
 
-def fix_text(text: str, rules: Optional[list] = None) -> str:
+def fix_text(text: str, rules: list | None = None) -> str:
     """应用所有可自动修复的编辑，从后往前改，避免偏移错位。"""
     result = text
     for edit in reversed(collect_edits(text, rules)):
