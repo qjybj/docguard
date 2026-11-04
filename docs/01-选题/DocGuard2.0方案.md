@@ -79,7 +79,7 @@ docguard/
 - `docguard verify`：字体、字号、行距、标题样式、目录 5 项检查
 - `docguard report`：HTML 报告（问题列表 + 行号 + 修复建议）
 - 配置文件 `docguard.yml`，可开关规则
-- `--fix` 自动修复：仅空格与标点（低风险）
+- `fix` 自动修复与预览：空格 / 标点 / 引号（低风险），输出 `fixed.md`、`fixed.docx`、`diff.html`
 
 **不做（写进 README）：**
 - OCR
@@ -97,8 +97,8 @@ docguard/
 | W3 | 11/18–11/24 | 标题/图表编号/参考文献规则 | 4 类规则齐 |
 | W4 | 11/25–12/01 | pandoc 封装 + reference.docx + convert | md → docx 跑通 |
 | W5 | 12/02–12/08 | verify：字体/字号/行距/标题/目录 | 能报告差异 |
-| W6 | 12/09–12/15 | HTML 报告 + 配置 + `--fix` | 端到端演示 |
-| W7 | 12/16–12/22 | 测试、示例文档、README、打包 | 陌生人能装 |
+| W6 | 12/09–12/15 | 修复引擎（安全项）+ changes.json | 能生成 fixed.md |
+| W7 | 12/16–12/22 | diff 预览 + fixed.docx + 测试、README | 能对比、能安装 |
 | W8 | 12/23–12/31 | 汇报 PPT、录屏、复盘 | 汇报定稿 |
 
 ## 7. 5 人 × 5 个上游 PR
