@@ -1,0 +1,51 @@
+name: 任务
+description: 一个可交付的开发、文档或测试任务
+title: "[任务] "
+labels: ["task"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+      description: 为什么做这个？对应课程要求或项目的哪部分？
+      placeholder: 例如：docx 保真校验需要先能读出正文字体。
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标
+      description: 做完之后，什么会变得可用？
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+      description: 可检查的完成条件，建议用 checklist。
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: 负责人
+      placeholder: "@github-handle"
+  - type: input
+    id: due
+    attributes:
+      label: 截止日期
+      placeholder: "2026-12-01"
+  - type: dropdown
+    id: area
+    attributes:
+      label: 模块
+      options:
+        - 规则引擎
+        - 结构规则
+        - 转换与保真
+        - CLI 与报告
+        - 测试与文档
+        - 上游 PR
