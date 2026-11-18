@@ -49,5 +49,19 @@ class CaptionReferenceTest(unittest.TestCase):
         self.assertFalse(hits(text, "ST-003"))
 
 
+class AbstractTest(unittest.TestCase):
+    def test_present(self):
+        text = "# 摘要\n\n内容\n\n关键词：测试\n"
+        self.assertFalse(hits(text, "ST-005"))
+
+    def test_missing(self):
+        text = "# 标题\n\n正文\n"
+        self.assertEqual(len(hits(text, "ST-005")), 2)
+
+    def test_heading_form(self):
+        text = "## 摘要\n\n内容\n\n## 关键词\n\n测试\n"
+        self.assertFalse(hits(text, "ST-005"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -45,4 +45,9 @@ def mask_code(text: str) -> str:
             continue
         out.append(_blank(line) if in_fence else line)
     masked = "".join(out)
+    masked = re.sub(r"https?://\S+", lambda m: " " * len(m.group(0)), masked)
     return re.sub(r"`[^`\n]*`", lambda m: " " * len(m.group(0)), masked)
+
+
+def is_cjk(char: str) -> bool:
+    return bool(char) and "\u4e00" <= char <= "\u9fff"

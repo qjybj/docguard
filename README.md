@@ -15,7 +15,7 @@
 | 论文 | ⬜ 未开始 | `docs/03-论文/` |
 | 答辩 | ⬜ 未开始 | `docs/04-答辩/` |
 | GitHub 推送 | ⚠️ 网络不稳，方案待选 | `contributions/GitHub访问.md` |
-| 项目骨架 | 🟢 `check` / `fix` / `verify` 可用（9 条规则 / 21 个测试） | `src/docguard/` |
+| 项目骨架 | 🟢 `check` / `fix` / `verify` 可用（14 条规则 / 39 个测试） | `src/docguard/` |
 
 ## 四阶段路线
 

@@ -50,5 +50,22 @@ class CodeBlockTest(unittest.TestCase):
         self.assertFalse(hits("```\n使用Python\n```\n", "ZH-001"))
 
 
+class PunctuationRuleTest(unittest.TestCase):
+    def test_detects_chinese_comma(self):
+        self.assertTrue(hits("使用中文,然后继续", "ZH-002"))
+
+    def test_fix_converts_to_fullwidth(self):
+        self.assertEqual(fix_text("使用中文,然后继续"), "使用中文，然后继续")
+
+    def test_ignores_english(self):
+        self.assertFalse(hits("hello, world", "ZH-002"))
+
+    def test_ignores_decimal(self):
+        self.assertFalse(hits("版本 3.14 发布", "ZH-002"))
+
+    def test_ignores_url(self):
+        self.assertFalse(hits("见 https://example.com/a,b", "ZH-002"))
+
+
 if __name__ == "__main__":
     unittest.main()

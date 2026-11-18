@@ -11,6 +11,8 @@ from .base import Rule, mask_code
 HEADING_RE = re.compile(r"^(#{1,6})\s+\S")
 CAPTION_RE = re.compile(r"^\s*(图|表)\s*([0-9]+(?:[-－—.][0-9]+)?)")
 REFERENCE_RE = re.compile(r"(图|表)\s*([0-9]+(?:[-－—.][0-9]+)?)")
+ABSTRACT_RE = re.compile(r"^\s*(?:#{1,6}\s*)?摘\s*要")
+KEYWORD_RE = re.compile(r"^\s*(?:#{1,6}\s*)?(?:关键词|关键字)")
 
 
 def _normalize(number: str) -> str:
@@ -152,8 +154,42 @@ class CaptionReferenceRule(Rule):
         return issues
 
 
+class AbstractRule(Rule):
+    """ST-005：缺少摘要或关键词。"""
+
+    id = "ST-005"
+    description = "摘要/关键词缺失"
+    fixable = False
+
+    def check(self, text: str) -> list[Issue]:
+        lines = _masked_lines(text)
+        issues = []
+        if not any(ABSTRACT_RE.match(line) for line in lines):
+            issues.append(
+                Issue(
+                    rule=self.id,
+                    line=1,
+                    column=1,
+                    message="未找到摘要（课程报告通常需要）",
+                    severity="info",
+                )
+            )
+        if not any(KEYWORD_RE.match(line) for line in lines):
+            issues.append(
+                Issue(
+                    rule=self.id,
+                    line=1,
+                    column=1,
+                    message="未找到关键词（课程报告通常需要）",
+                    severity="info",
+                )
+            )
+        return issues
+
+
 RULES = [
     HeadingLevelRule(),
     CaptionNumberRule(),
     CaptionReferenceRule(),
+    AbstractRule(),
 ]

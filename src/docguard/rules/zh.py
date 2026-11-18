@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 from ..model import Edit, Issue
-from .base import Rule, mask_code, pos_to_line_col
+from .base import Rule, is_cjk, mask_code, pos_to_line_col
 
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 LETTER_RE = re.compile(r"[A-Za-z]")
@@ -164,8 +164,79 @@ class ZhHeadingBlankRule(Rule):
         return issues
 
 
+ASCII_TO_FULLWIDTH = {",": "，", ".": "。", ";": "；", ":": "：", "!": "！", "?": "？"}
+
+
+class ZhPunctuationRule(Rule):
+    """ZH-002：中文语境下使用半角标点。"""
+
+    id = "ZH-002"
+    description = "全角/半角标点混用"
+    fixable = True
+
+    @staticmethod
+    def _neighbor(line: str, pos: int, step: int) -> str:
+        index = pos + step
+        while 0 <= index < len(line):
+            if line[index] not in " \t":
+                return line[index]
+            index += step
+        return ""
+
+    def _should_flag(self, line: str, pos: int) -> bool:
+        char = line[pos]
+        left = self._neighbor(line, pos, -1)
+        right = self._neighbor(line, pos, 1)
+        if not (is_cjk(left) or is_cjk(right)):
+            return False
+        # 纯英文 token（如 a,b 或 e.g.）不处理
+        if left.isascii() and left.isalnum() and right.isascii() and right.isalnum():
+            return False
+        # 小数、时间、数量范围
+        if char in ".:" and left.isdigit() and right.isdigit():
+            return False
+        # 省略号
+        return not (char == "." and (left == "." or right == "."))
+
+    def check(self, text: str) -> list[Issue]:
+        issues = []
+        for index, line in enumerate(mask_code(text).splitlines(), start=1):
+            for pos, char in enumerate(line):
+                if char not in ASCII_TO_FULLWIDTH or not self._should_flag(line, pos):
+                    continue
+                issues.append(
+                    Issue(
+                        rule=self.id,
+                        line=index,
+                        column=pos + 1,
+                        message=f"中文语境下建议使用全角标点 {ASCII_TO_FULLWIDTH[char]}",
+                        fixable=True,
+                    )
+                )
+        return issues
+
+    def fix(self, text: str) -> list[Edit]:
+        edits = []
+        offset = 0
+        for line in mask_code(text).splitlines(keepends=True):
+            body = line.rstrip("\r\n")
+            for pos, char in enumerate(body):
+                if char in ASCII_TO_FULLWIDTH and self._should_flag(body, pos):
+                    edits.append(
+                        Edit(
+                            start=offset + pos,
+                            end=offset + pos + 1,
+                            replacement=ASCII_TO_FULLWIDTH[char],
+                            rule=self.id,
+                        )
+                    )
+            offset += len(line)
+        return edits
+
+
 RULES = [
     ZhSpaceRule(),
+    ZhPunctuationRule(),
     ZhQuoteRule(),
     ZhTrailingSpaceRule(),
     ZhHeadingBlankRule(),
