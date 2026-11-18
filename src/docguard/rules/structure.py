@@ -13,6 +13,12 @@ CAPTION_RE = re.compile(r"^\s*(图|表)\s*([0-9]+(?:[-－—.][0-9]+)?)")
 REFERENCE_RE = re.compile(r"(图|表)\s*([0-9]+(?:[-－—.][0-9]+)?)")
 ABSTRACT_RE = re.compile(r"^\s*(?:#{1,6}\s*)?摘\s*要")
 KEYWORD_RE = re.compile(r"^\s*(?:#{1,6}\s*)?(?:关键词|关键字)")
+REFERENCE_HEADING_RE = re.compile(r"^\s*(?:#{1,6}\s*)?参考文献")
+ANY_HEADING_RE = re.compile(r"^#{1,6}\s")
+ENTRY_RE = re.compile(r"^\s*\[(\d+)\]\s*(.+)$")
+TYPE_MARK_RE = re.compile(r"\[(?:J|M|C|D|N|R|S|P|G|DB|CP|EB|A|Z)(?:/OL)?\]")
+YEAR_RE = re.compile(r"(?:19|20)\d{2}")
+CITATION_RE = re.compile(r"\[(\d+)\]")
 
 
 def _normalize(number: str) -> str:
@@ -187,9 +193,126 @@ class AbstractRule(Rule):
         return issues
 
 
+class ReferenceRule(Rule):
+    """ST-004：参考文献格式不符 GB/T 7714。"""
+
+    id = "ST-004"
+    description = "参考文献格式不符 GB/T 7714"
+    fixable = False
+
+    def check(self, text: str) -> list[Issue]:
+        lines = mask_code(text).splitlines()
+        start = None
+        for index, line in enumerate(lines):
+            if REFERENCE_HEADING_RE.match(line):
+                start = index
+                break
+        if start is None:
+            return [
+                Issue(
+                    rule=self.id,
+                    line=1,
+                    column=1,
+                    message="未找到参考文献章节（课程报告通常需要）",
+                    severity="info",
+                )
+            ]
+
+        end = len(lines)
+        for index in range(start + 1, len(lines)):
+            if ANY_HEADING_RE.match(lines[index]):
+                end = index
+                break
+
+        entries = []
+        for index in range(start + 1, end):
+            match = ENTRY_RE.match(lines[index])
+            if match:
+                entries.append((int(match.group(1)), index + 1, match.group(2).strip()))
+
+        issues = []
+
+        if entries:
+            numbers = [number for number, _, _ in entries]
+            if min(numbers) != 1:
+                issues.append(
+                    Issue(
+                        rule=self.id,
+                        line=entries[0][1],
+                        column=1,
+                        message="参考文献编号应从 [1] 开始",
+                    )
+                )
+            seen = set()
+            for number, line_no, _ in entries:
+                if number in seen:
+                    issues.append(
+                        Issue(
+                            rule=self.id,
+                            line=line_no,
+                            column=1,
+                            message=f"参考文献编号 [{number}] 重复",
+                        )
+                    )
+                seen.add(number)
+            expected = 1
+            for number in sorted(set(numbers)):
+                if number > expected:
+                    missing = "、".join(f"[{item}]" for item in range(expected, number))
+                    issues.append(
+                        Issue(
+                            rule=self.id,
+                            line=entries[0][1],
+                            column=1,
+                            message=f"参考文献编号不连续，缺少 {missing}",
+                        )
+                    )
+                expected = max(expected, number + 1)
+
+        for number, line_no, body in entries:
+            if not TYPE_MARK_RE.search(body):
+                issues.append(
+                    Issue(
+                        rule=self.id,
+                        line=line_no,
+                        column=1,
+                        message=f"[{number}] 缺少文献类型标识（如 [J]/[M]/[C]）",
+                    )
+                )
+            if not YEAR_RE.search(body):
+                issues.append(
+                    Issue(
+                        rule=self.id,
+                        line=line_no,
+                        column=1,
+                        message=f"[{number}] 缺少年份",
+                    )
+                )
+
+        entry_numbers = {number for number, _, _ in entries}
+        if entry_numbers:
+            for index, line in enumerate(lines):
+                if start <= index < end:
+                    continue
+                for match in CITATION_RE.finditer(line):
+                    number = int(match.group(1))
+                    if number in entry_numbers:
+                        continue
+                    issues.append(
+                        Issue(
+                            rule=self.id,
+                            line=index + 1,
+                            column=match.start() + 1,
+                            message=f"正文引用 [{number}] 在参考文献中不存在",
+                        )
+                    )
+        return issues
+
+
 RULES = [
     HeadingLevelRule(),
     CaptionNumberRule(),
     CaptionReferenceRule(),
+    ReferenceRule(),
     AbstractRule(),
 ]

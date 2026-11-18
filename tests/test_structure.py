@@ -63,5 +63,34 @@ class AbstractTest(unittest.TestCase):
         self.assertFalse(hits(text, "ST-005"))
 
 
+class ReferenceFormatTest(unittest.TestCase):
+    def test_missing_section(self):
+        self.assertTrue(hits("# 标题\n\n正文\n", "ST-004"))
+
+    def test_valid(self):
+        text = "# 标题\n\n正文[1]。\n\n## 参考文献\n\n[1] 张三. 标题[J]. 期刊, 2023.\n"
+        self.assertFalse(hits(text, "ST-004"))
+
+    def test_number_gap(self):
+        text = "## 参考文献\n\n[1] 张三. 标题[J]. 期刊, 2023.\n[3] 李四. 标题[M]. 出版社, 2022.\n"
+        self.assertTrue(hits(text, "ST-004"))
+
+    def test_missing_type_mark(self):
+        text = "## 参考文献\n\n[1] 张三. 标题. 期刊, 2023.\n"
+        self.assertTrue(hits(text, "ST-004"))
+
+    def test_missing_year(self):
+        text = "## 参考文献\n\n[1] 张三. 标题[J]. 期刊.\n"
+        self.assertTrue(hits(text, "ST-004"))
+
+    def test_citation_not_found(self):
+        text = "正文[2]。\n\n## 参考文献\n\n[1] 张三. 标题[J]. 期刊, 2023.\n"
+        self.assertTrue(hits(text, "ST-004"))
+
+    def test_start_not_one(self):
+        text = "## 参考文献\n\n[2] 张三. 标题[J]. 期刊, 2023.\n"
+        self.assertTrue(hits(text, "ST-004"))
+
+
 if __name__ == "__main__":
     unittest.main()
