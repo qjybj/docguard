@@ -64,7 +64,7 @@ class ZhQuoteRule(Rule):
 
     id = "ZH-003"
     description = "中文内容使用英文引号"
-    fixable = False
+    fixable = True
 
     def check(self, text: str) -> list[Issue]:
         masked = mask_code(text)
@@ -79,10 +79,35 @@ class ZhQuoteRule(Rule):
                     line=line,
                     column=column,
                     message="中文内容建议使用中文引号“”",
+                    fixable=True,
                     suggestion=match.group(0),
                 )
             )
         return issues
+
+    def fix(self, text: str) -> list[Edit]:
+        masked = mask_code(text)
+        edits = []
+        for match in QUOTE_RE.finditer(masked):
+            if not CJK_RE.search(match.group(1)):
+                continue
+            edits.append(
+                Edit(
+                    start=match.start(),
+                    end=match.start() + 1,
+                    replacement="“",
+                    rule=self.id,
+                )
+            )
+            edits.append(
+                Edit(
+                    start=match.end() - 1,
+                    end=match.end(),
+                    replacement="”",
+                    rule=self.id,
+                )
+            )
+        return edits
 
 
 class ZhTrailingSpaceRule(Rule):
@@ -133,23 +158,26 @@ class ZhHeadingBlankRule(Rule):
 
     id = "ZH-005"
     description = "标题前后缺少空行"
-    fixable = False
+    fixable = True
 
     def check(self, text: str) -> list[Issue]:
-        lines = text.splitlines()
+        lines = mask_code(text).splitlines()
         issues = []
         for index, line in enumerate(lines):
             if not HEADING_RE.match(line):
                 continue
-            if index > 0 and lines[index - 1].strip() != "":
-                issues.append(
-                    Issue(
-                        rule=self.id,
-                        line=index + 1,
-                        column=1,
-                        message="标题前建议空一行",
+            if index > 0:
+                prev = lines[index - 1]
+                if prev.strip() != "" and not HEADING_RE.match(prev):
+                    issues.append(
+                        Issue(
+                            rule=self.id,
+                            line=index + 1,
+                            column=1,
+                            message="标题前建议空一行",
+                            fixable=True,
+                        )
                     )
-                )
             if index + 1 < len(lines):
                 nxt = lines[index + 1]
                 if nxt.strip() != "" and not HEADING_RE.match(nxt):
@@ -159,9 +187,35 @@ class ZhHeadingBlankRule(Rule):
                             line=index + 1,
                             column=1,
                             message="标题后建议空一行",
+                            fixable=True,
                         )
                     )
         return issues
+
+    def fix(self, text: str) -> list[Edit]:
+        masked_lines = mask_code(text).splitlines(keepends=True)
+        lines = text.splitlines(keepends=True)
+        offsets = []
+        offset = 0
+        for line in lines:
+            offsets.append(offset)
+            offset += len(line)
+
+        edits = []
+        for index, line in enumerate(lines):
+            if not HEADING_RE.match(masked_lines[index]):
+                continue
+            start = offsets[index]
+            if index > 0:
+                prev = masked_lines[index - 1]
+                if prev.strip() != "" and not HEADING_RE.match(prev):
+                    edits.append(Edit(start=start, end=start, replacement="\n", rule=self.id))
+            if index + 1 < len(lines):
+                nxt = masked_lines[index + 1]
+                if nxt.strip() != "" and not HEADING_RE.match(nxt):
+                    end = start + len(line)
+                    edits.append(Edit(start=end, end=end, replacement="\n", rule=self.id))
+        return edits
 
 
 ASCII_TO_FULLWIDTH = {",": "，", ".": "。", ";": "；", ":": "：", "!": "！", "?": "？"}

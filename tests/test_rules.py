@@ -28,6 +28,9 @@ class QuoteRuleTest(unittest.TestCase):
     def test_ignores_english_only(self):
         self.assertFalse(hits('say "hello"', "ZH-003"))
 
+    def test_fix_converts_to_chinese_quotes(self):
+        self.assertEqual(fix_text('他说"你好"。'), "他说“你好”。")
+
 
 class TrailingSpaceTest(unittest.TestCase):
     def test_detects(self):
@@ -43,6 +46,16 @@ class HeadingBlankTest(unittest.TestCase):
 
     def test_ok_with_blank_line(self):
         self.assertFalse(hits("# 标题\n\n正文", "ZH-005"))
+
+    def test_fix_inserts_blank_after(self):
+        self.assertEqual(fix_text("# 标题\n正文\n"), "# 标题\n\n正文\n")
+
+    def test_fix_inserts_blank_before(self):
+        self.assertEqual(fix_text("正文\n# 标题\n"), "正文\n\n# 标题\n")
+
+    def test_code_block_ignored(self):
+        text = "```\n# 标题\n正文\n```\n"
+        self.assertFalse(hits(text, "ZH-005"))
 
 
 class CodeBlockTest(unittest.TestCase):
@@ -65,6 +78,13 @@ class PunctuationRuleTest(unittest.TestCase):
 
     def test_ignores_url(self):
         self.assertFalse(hits("见 https://example.com/a,b", "ZH-002"))
+
+
+class IdempotentTest(unittest.TestCase):
+    def test_fix_twice_same(self):
+        text = '使用Python,他说"你好"。\n# 标题\n正文   \n'
+        once = fix_text(text)
+        self.assertEqual(fix_text(once), once)
 
 
 if __name__ == "__main__":
