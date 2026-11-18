@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, scrolledtext, ttk
@@ -18,8 +19,17 @@ from .report import format_issues
 from .verify import verify_docx
 
 PANDOC_DEFAULT = r"D:\tools\pandoc\pandoc-3.13\pandoc.exe"
-ROOT = Path(__file__).resolve().parents[2]
-TEMPLATE = ROOT / "templates" / "reference.docx"
+
+FROZEN = getattr(sys, "frozen", False)
+if FROZEN:
+    # onefile 运行时资源在临时目录，输出必须放在 exe 旁边
+    APP_ROOT = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+    WORK_DIR = Path(sys.executable).parent
+else:
+    APP_ROOT = Path(__file__).resolve().parents[2]
+    WORK_DIR = APP_ROOT
+
+TEMPLATE = APP_ROOT / "templates" / "reference.docx"
 
 
 class App:
@@ -30,7 +40,7 @@ class App:
         root.minsize(720, 480)
 
         self.path = tk.StringVar()
-        self.out_dir = tk.StringVar(value=str(ROOT / "out"))
+        self.out_dir = tk.StringVar(value=str(WORK_DIR / "out"))
         self.preview = tk.BooleanVar(value=True)
         self.toc = tk.BooleanVar(value=True)
         self.status = tk.StringVar(value="选择一个 Markdown 或 Word 文件")

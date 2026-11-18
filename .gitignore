@@ -38,6 +38,7 @@ env/
 *.egg-info/
 dist/
 build/
+*.spec
 .coverage
 htmlcov/
 

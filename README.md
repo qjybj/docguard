@@ -72,6 +72,18 @@ pytest
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
+## 打包成 exe
+
+给没有 Python 的电脑（比如答辩现场）用：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
+```
+
+产物 `dist\DocGuard.exe`，双击运行。
+
+**注意**：exe 不含 pandoc。`check` / `fix` / `verify` 都能用；只有“生成 Word 预览”需要本机装有 pandoc（或设置 `PANDOC` 环境变量）。
+
 输出示例：
 
 ```text

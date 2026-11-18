@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 — 2026-11-18
+
+### Added
+
+- 单文件 Windows 可执行程序：`scripts/build_exe.ps1`（PyInstaller onefile + windowed）
+- `packaging/entry.py`：打包入口
+- GUI 区分资源目录（`APP_ROOT`）与输出目录（`WORK_DIR`），适配 onefile 临时解压
+
+### Notes
+
+- **不打包 pandoc**：`check` / `fix` / `verify` 不依赖它；只有"生成 Word 预览"需要本机有 pandoc
+- 产物约 12–15 MB，双击运行，不需要安装 Python
+
 ## 0.3.0 — 2026-11-18
 
 ### Added
