@@ -1,0 +1,12 @@
+{
+  "file": "docs/report-01.md",
+  "source": "member-a-2025",
+  "annotator": "A",
+  "issues": [
+    {"rule": "ZH-001", "line": 12, "verdict": "tp", "note": "使用Python"},
+    {"rule": "ZH-003", "line": 20, "verdict": "fp", "note": "引用英文原文，保留直引号"}
+  ],
+  "missed": [
+    {"rule": "ST-002", "line": 30, "note": "图 3 缺失，工具没报"}
+  ]
+}

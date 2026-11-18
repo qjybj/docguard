@@ -51,6 +51,9 @@ npm-debug.log*
 pnpm-debug.log*
 yarn-error.log*
 
+# ---- Corpus ----
+examples/corpus/raw/
+
 # ---- Data / models / large assets ----
 data/
 datasets/

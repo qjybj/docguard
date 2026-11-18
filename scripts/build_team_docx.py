@@ -1,13 +1,13 @@
-# -*- coding: utf-8 -*-
 """生成《DocGuard 立项说明与团队分工》docx。"""
 
 import os
+
 from docx import Document
-from docx.shared import Pt, Cm, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.oxml.ns import qn
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
 
 OUT = r"D:\Projects\oss-course\docs\02-计划\DocGuard-立项与分工.docx"
 

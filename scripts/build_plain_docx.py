@@ -1,13 +1,20 @@
-# -*- coding: utf-8 -*-
 """生成《DocGuard 到底是干啥的？》通俗版 docx。"""
 
 import os
+
 from docx import Document
-from docx.shared import Pt, Cm
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt
 from docx_style import (
-    add_table, add_body, add_bullets, add_code, add_box, add_title,
-    setup_document, add_page_number_footer, set_run_font, GRAY, NAVY,
+    NAVY,
+    add_body,
+    add_box,
+    add_bullets,
+    add_code,
+    add_page_number_footer,
+    add_table,
+    add_title,
+    set_run_font,
+    setup_document,
 )
 
 OUT = r"D:\Projects\oss-course\docs\02-计划\DocGuard-通俗说明.docx"
@@ -33,14 +40,21 @@ def main():
 
     doc.add_heading("它只做三件事", level=1)
     steps = [
-        ("1. 检查你写的内容",
-         "中文标点用对没、中英文之间有没有空格、标题层级有没有跳、图表编号连不连续、"
-         "参考文献格式对不对。"),
-        ("2. 帮你转成 Word",
-         "调用 pandoc，套上学校模板，一次转好，不用记命令、不用查参数。"),
-        ("3. 转完再检查一遍",
-         "打开生成的 Word，看字体、字号、行距、标题样式、目录对不对，"
-         "和模板不一样就告诉你。"),
+        (
+            "1. 检查你写的内容",
+            (
+                "中文标点用对没、中英文之间有没有空格、标题层级有没有跳、图表编号连不连续、"
+                "参考文献格式对不对。"
+            ),
+        ),
+        ("2. 帮你转成 Word", "调用 pandoc，套上学校模板，一次转好，不用记命令、不用查参数。"),
+        (
+            "3. 转完再检查一遍",
+            (
+                "打开生成的 Word，看字体、字号、行距、标题样式、目录对不对，"
+                "和模板不一样就告诉你。"
+            ),
+        ),
     ]
     for head, desc in steps:
         p = doc.add_paragraph()

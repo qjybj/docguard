@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """给 pandoc 生成的 docx 补表格边框、表头底色和代码块底色。"""
 
 import sys
