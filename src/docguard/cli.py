@@ -45,7 +45,15 @@ def main(argv=None) -> int:
     fix.add_argument("--toc", action="store_true", help="生成 Word 时插入目录")
     fix.add_argument("--apply", action="store_true", help="覆盖原文件（先备份 .bak）")
 
+    subparsers.add_parser("gui", help="启动图形界面")
+
     args = parser.parse_args(argv)
+
+    if args.command == "gui":
+        from .gui import main as gui_main
+
+        gui_main()
+        return 0
 
     if args.command == "check":
         path = Path(args.path)

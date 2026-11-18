@@ -61,6 +61,7 @@ pip install -e ".[dev]"
 docguard check examples/demo.md
 docguard fix examples/demo.md -o out --preview --toc --reference templates/reference.docx
 docguard verify out/demo.fixed.docx
+docguard gui
 pytest
 ```
 

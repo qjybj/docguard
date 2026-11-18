@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 — 2026-11-18
+
+### Added
+
+- `docguard gui`：Tkinter 简易界面，选文件 → 检查 / 修复 / 校验
+- `run_gui.bat`：双击启动（优先用 `pythonw`，不弹黑框）
+- `report.py`：CLI 与 GUI 共用的结果格式化
+- 测试：GUI 结果格式化、版本号
+
+### Notes
+
+- 界面只是薄壳，核心逻辑仍在 `engine` / `fix` / `verify`，没有第二套规则
+- 不引入 Web、Electron、C#；后续可用 PyInstaller 打包成 exe
+
 ## 0.2.0 — 2026-11-18
 
 规则集补全，初版功能冻结。
