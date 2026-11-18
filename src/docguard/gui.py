@@ -15,10 +15,9 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 from . import __version__
 from .engine import check_text
 from .fix import apply_fixes, write_changes_json, write_diff_html
+from .pandoc import find_pandoc
 from .report import format_issues
 from .verify import verify_docx
-
-PANDOC_DEFAULT = r"D:\tools\pandoc\pandoc-3.13\pandoc.exe"
 
 FROZEN = getattr(sys, "frozen", False)
 if FROZEN:
@@ -166,9 +165,12 @@ class App:
         self.status.set(f"已修复 {len(changes)} 处")
 
     def _make_preview(self, fixed_path: Path, docx_path: Path) -> Path | None:
-        pandoc = os.environ.get("PANDOC", PANDOC_DEFAULT)
-        if not Path(pandoc).exists():
-            messagebox.showwarning("提示", f"找不到 pandoc：{pandoc}")
+        pandoc = find_pandoc()
+        if pandoc is None:
+            messagebox.showwarning(
+                "提示",
+                "找不到 pandoc。请设置 PANDOC 环境变量，或安装到 D:\\tools\\pandoc。",
+            )
             return None
         command = [pandoc, str(fixed_path), "-o", str(docx_path)]
         if TEMPLATE.exists():

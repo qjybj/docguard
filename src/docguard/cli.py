@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -10,9 +9,8 @@ from pathlib import Path
 from . import __version__
 from .engine import check_text
 from .fix import apply_fixes, write_changes_json, write_diff_html
+from .pandoc import find_pandoc
 from .verify import verify_docx
-
-DEFAULT_PANDOC = r"D:\tools\pandoc\pandoc-3.13\pandoc.exe"
 
 
 def _print_issues(issues, path: Path) -> None:
@@ -110,9 +108,9 @@ def main(argv=None) -> int:
         print(f"  对比报告：{diff_path}")
 
         if args.preview:
-            pandoc = os.environ.get("PANDOC", DEFAULT_PANDOC)
-            if not os.path.exists(pandoc):
-                print(f"找不到 pandoc：{pandoc}", file=sys.stderr)
+            pandoc = find_pandoc()
+            if pandoc is None:
+                print("找不到 pandoc：请设置 PANDOC 环境变量或安装到默认路径", file=sys.stderr)
                 return 2
             docx_path = out_dir / f"{stem}.fixed.docx"
             cmd = [pandoc, str(fixed_path), "-o", str(docx_path)]

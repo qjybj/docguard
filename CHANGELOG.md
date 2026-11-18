@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1 — 2026-11-18
+
+### Fixed
+
+- pandoc 定位改为三级兜底：`PANDOC` 环境变量 → `D:\tools\pandoc` 默认路径 → `PATH`
+- 打包后的 exe 支持 `--selftest`：自动验证 check / fix / 模板 / pandoc / verify 全链路
+
+### Verified
+
+- 本机 exe 自检：check 6 个问题、fix 4 处、预览 10.6 KB、verify 0 问题
+
 ## 0.4.0 — 2026-11-18
 
 ### Added
