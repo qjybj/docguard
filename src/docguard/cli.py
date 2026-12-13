@@ -4,6 +4,7 @@ import argparse
 import json
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 from . import __version__
@@ -13,13 +14,34 @@ from .pandoc import find_pandoc
 from .verify import verify_docx
 
 
+def _display_width(text: str) -> int:
+    """终端显示宽度：中日韩全角字符占两列。"""
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
+
+
+def _pad(text: str, width: int) -> str:
+    """按显示宽度右侧补空格，让中文列也能对齐。"""
+    return text + " " * max(0, width - _display_width(text))
+
+
 def _print_issues(issues, path: Path) -> None:
     if not issues:
         print(f"{path}: 没有发现问题")
         return
+
+    rows = [(f"{item.line}:{item.column}", item.rule, item.message) for item in issues]
+    header_cells = ("行:列", "规则", "描述")
+    width = [
+        max(_display_width(row[index]) for row in [header_cells, *rows])
+        for index in range(3)
+    ]
+
     print(f"{path}: {len(issues)} 个问题\n")
-    for item in issues:
-        print(f"{item.line:>4}:{item.column:<3} {item.rule}  {item.message}")
+    header = "  ".join(_pad(cell, w) for cell, w in zip(header_cells, width))
+    print(header)
+    print("-" * _display_width(header))
+    for row in rows:
+        print("  ".join(_pad(cell, w) for cell, w in zip(row, width)))
 
 
 def main(argv=None) -> int:
