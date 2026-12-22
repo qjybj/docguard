@@ -6,6 +6,7 @@
 
 ### Added
 
+- Closes #10
 - `CV-006`：检测 run 级直接字体/字号覆盖，以及字符样式带来的局部覆盖；
 - `ValueSource.level`：区分 `doc_defaults` / `paragraph` / `character` / `run` 来源；
 - `StyleResolver` 增加字符样式链、run 级字体和 run 级字号解析；
