@@ -2,6 +2,31 @@
 
 > 项目曾用名 **DocGuard**；2026-12-22 起更名为 **FidelityGate**。以下 0.4.x 及更早记录保留历史名称。
 
+## Unreleased
+
+### Added
+
+- Closes #13
+- `TPL-005`：纸张尺寸（非 A4 / 未声明）、页边距（未声明 / 缺边 / 为 0）与多节页面设置一致性；
+- `TPL-006`：页脚缺失、页脚缺 `PAGE` 页码字段、页脚引用悬空，以及已声明但内容为空的页眉；
+- `TPL-007`：`Caption` / `Table Caption` / `Image Caption` 未显式定义字体字号，或 `basedOn` 悬空；
+- `template-fix` 增加两类确定性修复：给缺页码的节补页脚 `PAGE` 域、把题注样式的字体字号写成显式值。
+
+### Changed
+
+- `templates/reference.docx` 补齐 A4 纸张与页边距、页脚 `PAGE` 字段、题注样式显式字体，仓库模板体检保持 0 问题。
+
+### Verified
+
+- 新增 TPL-005/006/007 的正例与反例测试，覆盖修复闭环；
+- 测试：73 passed；`ruff check src tests` 通过。
+
+### Known limitations
+
+- TPL-005 按 A4 判定，B5 / 16 开等开本会被报出，需人工确认是否符合学校或期刊要求；
+- TPL-006 只认 `default` 类型页脚，首页页脚与奇偶页页脚未覆盖；
+- TPL-007 不判断显式值是否合理，表格样式（`tblStylePr`）未覆盖。
+
 ## 0.6.0 — 2026-12-22
 
 ### Added

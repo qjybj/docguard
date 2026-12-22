@@ -6,7 +6,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.oxml.ns import qn
-from docx.shared import Pt
+from docx.shared import Mm, Pt
 
 from fidelitygate.repair import build_repair_plan
 from fidelitygate.template import template_check, template_fix
@@ -14,6 +14,14 @@ from fidelitygate.verify import Expectation, verify_docx
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "reference.docx"
 EXPECT = Expectation(line_spacing=None, require_toc=False)
+
+
+def find_style(doc, name: str):
+    """按样式名取样式，避免 python-docx 把名字当 style_id 的弃用路径。"""
+    for style in doc.styles:
+        if style.name == name:
+            return style
+    raise KeyError(name)
 
 
 def make_normal_doc() -> Document:
@@ -202,6 +210,110 @@ class AttributionTest(unittest.TestCase):
         self.assertTrue(target.exists())
         after = template_check(target)
         self.assertEqual(after, [])
+
+
+class TemplateContractTest(unittest.TestCase):
+    """TPL-005/006/007：页面设置、页脚页码、表格题注样式。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _copy_template(self, name: str = "template.docx") -> Path:
+        path = self.dir / name
+        shutil.copy2(TEMPLATE, path)
+        return path
+
+    @staticmethod
+    def _drop_child(element, *tags) -> None:
+        for tag in tags:
+            node = element.find(qn(tag))
+            if node is not None:
+                element.remove(node)
+
+    def test_repo_template_passes_new_rules(self):
+        rules = {item.rule for item in template_check(TEMPLATE)}
+        self.assertNotIn("TPL-005", rules)
+        self.assertNotIn("TPL-006", rules)
+        self.assertNotIn("TPL-007", rules)
+
+    def test_non_a4_page_size_is_reported(self):
+        path = self._copy_template()
+        doc = Document(str(path))
+        doc.sections[0].page_width = Mm(215.9)  # Letter
+        doc.sections[0].page_height = Mm(279.4)
+        doc.save(str(path))
+
+        issues = [item for item in template_check(path) if item.rule == "TPL-005"]
+        self.assertTrue(any("A4" in item.message for item in issues))
+
+    def test_missing_margins_is_reported(self):
+        path = self._copy_template()
+        doc = Document(str(path))
+        self._drop_child(doc.sections[0]._sectPr, "w:pgMar")
+        doc.save(str(path))
+
+        issues = [item for item in template_check(path) if item.rule == "TPL-005"]
+        self.assertTrue(any("页边距" in item.message for item in issues))
+
+    def test_inconsistent_sections_are_reported(self):
+        path = self._copy_template()
+        doc = Document(str(path))
+        doc.add_section()
+        doc.sections[1].left_margin = Mm(10)
+        doc.save(str(path))
+
+        issues = [item for item in template_check(path) if item.rule == "TPL-005"]
+        self.assertTrue(any("不一致" in item.message for item in issues))
+
+    def test_missing_footer_is_reported(self):
+        path = self._copy_template()
+        doc = Document(str(path))
+        sect_pr = doc.sections[0]._sectPr
+        for reference in sect_pr.findall(qn("w:footerReference")):
+            sect_pr.remove(reference)
+        doc.save(str(path))
+
+        issues = [item for item in template_check(path) if item.rule == "TPL-006"]
+        self.assertTrue(any("未定义页脚" in item.message for item in issues))
+
+    def test_footer_without_page_field_is_reported(self):
+        path = self._copy_template()
+        doc = Document(str(path))
+        for node in doc.sections[0].footer._element.iter(qn("w:fldSimple")):
+            node.set(qn("w:instr"), " ")
+        doc.save(str(path))
+
+        issues = [item for item in template_check(path) if item.rule == "TPL-006"]
+        self.assertTrue(any("PAGE" in item.message for item in issues))
+
+    def test_caption_without_explicit_font_is_reported(self):
+        path = self._copy_template()
+        doc = Document(str(path))
+        rpr = find_style(doc, "Caption").element.find(qn("w:rPr"))
+        self._drop_child(rpr, "w:rFonts", "w:sz")
+        doc.save(str(path))
+
+        issues = [item for item in template_check(path) if item.rule == "TPL-007"]
+        self.assertTrue(any("Caption" in item.message for item in issues))
+
+    def test_template_fix_repairs_footer_and_caption(self):
+        path = self._copy_template("broken.docx")
+        doc = Document(str(path))
+        sect_pr = doc.sections[0]._sectPr
+        for reference in sect_pr.findall(qn("w:footerReference")):
+            sect_pr.remove(reference)
+        self._drop_child(find_style(doc, "Caption").element.find(qn("w:rPr")), "w:rFonts", "w:sz")
+        doc.save(str(path))
+
+        out = self.dir / "fixed.docx"
+        changed, target = template_fix(path, out=out)
+        self.assertIn("footer(PAGE)", changed)
+        self.assertIn("Caption", changed)
+        self.assertEqual(template_check(target), [])
 
 
 if __name__ == "__main__":
