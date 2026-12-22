@@ -38,7 +38,7 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 ## 当前研发方向（Issues）
 
 - [#10 保真归因：覆盖 run 级直接格式与字符样式](https://github.com/qjybj/docguard/issues/10) — **已实现于 v0.6.0（@qjybj）**
-- [#11 repair-plan v2：动作覆盖与最小修复集](https://github.com/qjybj/docguard/issues/11)
+- [#11 repair-plan v2：动作覆盖与最小修复集](https://github.com/qjybj/docguard/issues/11) — **已合并（PR #15，待发布）**
 - [#12 style-fidelity 基准：模板 × 样式 × pandoc 版本](https://github.com/qjybj/docguard/issues/12)
 - [#13 template-check 扩展：页面、页眉页脚、编号与样式覆盖](https://github.com/qjybj/docguard/issues/13)
 - [#14 可追溯转换：Markdown 行号 ↔ DOCX 段落](https://github.com/qjybj/docguard/issues/14)
