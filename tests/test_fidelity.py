@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from docx import Document
+from docx.enum.style import WD_STYLE_TYPE
 from docx.oxml.ns import qn
 from docx.shared import Pt
 
@@ -13,6 +14,24 @@ from fidelitygate.verify import Expectation, verify_docx
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "reference.docx"
 EXPECT = Expectation(line_spacing=None, require_toc=False)
+
+
+def make_normal_doc() -> Document:
+    doc = Document()
+    normal = doc.styles["Normal"]
+    normal.font.name = "宋体"
+    normal.font.size = Pt(12)
+    normal.element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), "宋体")
+    return doc
+
+
+def add_run_override(doc: Document, *, font: str | None = None, size: float | None = None):
+    run = doc.add_paragraph().add_run("正文内容")
+    if font is not None:
+        run._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:eastAsia"), font)
+    if size is not None:
+        run.font.size = Pt(size)
+    return run
 
 
 def make_bad_body(path: Path) -> None:
@@ -86,6 +105,76 @@ class AttributionTest(unittest.TestCase):
         self.assertIn("CV-002", action["rules"])
         self.assertGreaterEqual(action["fixes"], 2)
         self.assertLess(plan["root_causes"], plan["total_paragraph_issues"])
+
+    def test_run_direct_font_is_attributed(self):
+        doc = make_normal_doc()
+        add_run_override(doc, font="Arial")
+        path = self.dir / "run-font.docx"
+        doc.save(str(path))
+        issues = verify_docx(path, EXPECT)
+        run_issues = [item for item in issues if item.rule == "CV-006" and item.cause == "run"]
+        self.assertTrue(run_issues)
+        self.assertIn("Arial", run_issues[0].message)
+        self.assertIn("「正文内容」", run_issues[0].message)
+        self.assertIn("run:direct", run_issues[0].message)
+
+    def test_run_direct_size_is_attributed_and_planned(self):
+        doc = make_normal_doc()
+        add_run_override(doc, size=10)
+        path = self.dir / "run-size.docx"
+        doc.save(str(path))
+        issues = verify_docx(path, EXPECT)
+        run_issues = [item for item in issues if item.rule == "CV-006"]
+        self.assertTrue(run_issues)
+        self.assertEqual(run_issues[0].cause, "run")
+
+        plan = build_repair_plan(path, EXPECT)
+        actions = [item for item in plan["actions"] if "CV-006" in item["rules"]]
+        self.assertTrue(actions)
+        self.assertEqual(actions[0]["layer"], "output")
+        self.assertEqual(actions[0]["target"], "run")
+
+    def test_character_style_override_is_attributed(self):
+        doc = make_normal_doc()
+        char_style = doc.styles.add_style("RunOverride", WD_STYLE_TYPE.CHARACTER)
+        char_style.font.size = Pt(10)
+        rfonts = char_style.element.get_or_add_rPr().get_or_add_rFonts()
+        for script in ("ascii", "hAnsi", "eastAsia"):
+            rfonts.set(qn("w:" + script), "Arial")
+        run = doc.add_paragraph().add_run("正文内容")
+        run.style = char_style
+        path = self.dir / "run-char-style.docx"
+        doc.save(str(path))
+
+        issues = verify_docx(path, EXPECT)
+        run_issues = [item for item in issues if item.rule == "CV-006"]
+        self.assertTrue(run_issues)
+        self.assertTrue(any(item.cause == "character_style" for item in run_issues))
+        self.assertTrue(any("char:RunOverride" in item.message for item in run_issues))
+
+    def test_clean_run_has_no_cv006(self):
+        doc = make_normal_doc()
+        doc.add_paragraph("正文内容")
+        path = self.dir / "run-clean.docx"
+        doc.save(str(path))
+        self.assertFalse([item for item in verify_docx(path, EXPECT) if item.rule == "CV-006"])
+
+    def test_run_override_matching_expectation_is_not_reported(self):
+        doc = make_normal_doc()
+        add_run_override(doc, font="宋体", size=12)
+        path = self.dir / "run-compliant.docx"
+        doc.save(str(path))
+        self.assertFalse([item for item in verify_docx(path, EXPECT) if item.rule == "CV-006"])
+
+    def test_style_level_error_does_not_spawn_run_issue(self):
+        doc = Document()
+        doc.styles["Normal"].font.size = Pt(10.5)
+        doc.add_paragraph("正文")
+        path = self.dir / "style-only.docx"
+        doc.save(str(path))
+        issues = verify_docx(path, EXPECT)
+        self.assertTrue(any(item.rule == "CV-002" for item in issues))
+        self.assertFalse(any(item.rule == "CV-006" for item in issues))
 
     def test_repo_template_is_clean(self):
         self.assertEqual(template_check(TEMPLATE), [])

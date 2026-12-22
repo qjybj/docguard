@@ -2,6 +2,27 @@
 
 > 项目曾用名 **DocGuard**；2026-12-22 起更名为 **FidelityGate**。以下 0.4.x 及更早记录保留历史名称。
 
+## 0.6.0 — 2026-12-22
+
+### Added
+
+- `CV-006`：检测 run 级直接字体/字号覆盖，以及字符样式带来的局部覆盖；
+- `ValueSource.level`：区分 `doc_defaults` / `paragraph` / `character` / `run` 来源；
+- `StyleResolver` 增加字符样式链、run 级字体和 run 级字号解析；
+- `verify --explain`/`--json` 输出 CV-006 的段落数、run 数、来源与文本样例；
+- `repair-plan` 将 run 级直接覆盖归为 `output` 层动作，与模板层动作分开。
+
+### Verified
+
+- 新增 run 级字体、run 级字号、字符样式、合规直接格式、无重复报告等测试
+- 测试：65 passed；`ruff check src tests scripts` 通过
+
+### Known limitations
+
+- run 级字体按文本主脚本选择（中文 → `eastAsia`，其他 → `ascii`）；
+- 超链接内 run、复杂文本框/字段、逐字符混合脚本尚未覆盖；
+- CV-006 只报告，不自动移除 Word 直接格式。
+
 ## 0.5.0 — 2026-12-22
 
 ### Changed

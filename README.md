@@ -20,20 +20,20 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 
 一个典型场景：132 个段落正文变成 11pt，实际上只需改参考模板的 Body Text 样式一处；另有 4 个 run 级覆盖才需要单独处理。
 
-## 功能列表（0.5.0 MVP）
+## 功能列表（0.6.0 MVP）
 
 | 命令 | 作用 |
 |---|---|
 | `check` | 检查 Markdown 中文排版（ZH-001~005）与结构（ST-001~005） |
 | `fix` | 自动修复 L1 规则，生成 fixed.md / changes.json / diff.html |
 | `fix --preview` | 套用 reference.docx 调用 pandoc 生成 Word 预览（需要本机 pandoc） |
-| `verify [--explain]` | 校验 docx 的正文/标题/行距/目录，并给出根因、来源与建议动作 |
+| `verify [--explain]` | 校验 docx 的正文/标题/行距/目录与 run 级直接覆盖，并给出根因、来源与建议动作 |
 | `repair-plan` | 把保真 Findings 压缩成根因动作（JSON 或文本） |
 | `template-check` | 对 `reference.docx` 做转换契约体检（TPL-001~004） |
 | `template-fix` | 加固模板：主题字体物化、正文样式统一、备份后写回 |
 | `gui` | Tkinter 简易桌面界面 |
 
-> 0.5.0 的 `verify`、`repair-plan`、`template-check`、`template-fix` 是新的观察/诊断层；原有 `check`/`fix`/`verify` 行为保留兼容。
+> 0.5.0 引入 `verify`、`repair-plan`、`template-check`、`template-fix` 诊断层；0.6.0 新增 CV-006，覆盖 run 级直接格式与字符样式；原有 `check`/`fix`/`verify` 行为保留兼容。
 
 ## 当前研发方向（Issues）
 
@@ -128,7 +128,7 @@ fixed.md ──pandoc + reference.docx──▶ docx
 
 ## 当前限制（明确边界）
 
-- `verify` 目前只解析**样式级**字体/字号/行距，尚未覆盖 run 级直接格式与复杂字符样式。
+- `verify` 已覆盖样式级与 run 级直接格式；run 级字体当前按文本主脚本选择（中文按 `eastAsia`，其余按 `ascii`），超链接内 run、复杂文本框/字段和混合脚本逐字符级检查仍有限制。
 - `template-check` 只检查代码中列出的必需样式与主题字体属性；不检查页眉页脚、编号、三线表边框和所有直接格式。
 - `repair-plan` 的 MVP 最小化规则是“同源问题合并”；跨动作的集合覆盖优化尚未实现。
 - `template-fix` 只做可解释的模板加固，不创建缺失样式，也不改页面设置。
@@ -155,7 +155,7 @@ pytest -q
 ruff check src tests scripts
 ```
 
-当前测试数：59（2026-12-22）。部分测试依赖仓库内的 `templates/reference.docx`。
+当前测试数：65（2026-12-22）。部分测试依赖仓库内的 `templates/reference.docx`。
 
 打包 Windows 单文件 exe：
 

@@ -30,8 +30,9 @@ class ValueSource:
     """一个有效值及其来源，用于归因（而不是只报“值不对”）。"""
 
     value: object
-    style: str  # docDefaults / 样式名 / missing
+    style: str  # docDefaults / 样式名 / run / missing
     theme_attr: str | None = None
+    level: str = "paragraph"  # doc_defaults / paragraph / character / run
 
     @property
     def is_theme(self) -> bool:
@@ -39,9 +40,17 @@ class ValueSource:
 
     @property
     def label(self) -> str:
-        if self.theme_attr:
+        if self.level == "run":
+            base = "run:direct"
+        elif self.level == "character":
+            base = f"char:{self.style}"
+        elif self.theme_attr:
             return f"theme:{self.theme_attr} via {self.style}"
-        return self.style
+        else:
+            return self.style
+        if self.theme_attr:
+            base += f"(theme:{self.theme_attr})"
+        return base
 
 
 @dataclass
@@ -167,6 +176,28 @@ class StyleResolver:
         self.doc = doc
         self.theme = theme
         self._defaults = _doc_default_rfonts(doc)
+        self._styles_by_id = {item.style_id: item for item in doc.styles}
+
+    def _merge_font_layer(
+        self,
+        values: dict,
+        sources: dict,
+        rfonts: dict,
+        origin: str,
+        level: str,
+        explicit: set[str],
+    ) -> None:
+        for script in SCRIPTS:
+            explicit_name = rfonts.get(script)
+            theme_name = rfonts.get(THEME_ATTR[script])
+            if explicit_name:
+                values[script] = explicit_name
+                sources[script] = ValueSource(explicit_name, origin, level=level)
+                explicit.add(script)
+            elif theme_name and script not in explicit:
+                value = self.theme.resolve(theme_name)
+                values[script] = value
+                sources[script] = ValueSource(value, origin, theme_name, level=level)
 
     def chain(self, style) -> list:
         result = []
@@ -186,41 +217,89 @@ class StyleResolver:
         values: dict[str, str] = {}
         sources: dict[str, ValueSource] = {}
         explicit: set[str] = set()
-
-        def merge(rfonts: dict, origin: str):
-            for script in SCRIPTS:
-                explicit_name = rfonts.get(script)
-                theme_name = rfonts.get(THEME_ATTR[script])
-                if explicit_name:
-                    values[script] = explicit_name
-                    sources[script] = ValueSource(explicit_name, origin)
-                    explicit.add(script)
-                elif theme_name and script not in explicit:
-                    value = self.theme.resolve(theme_name)
-                    values[script] = value
-                    sources[script] = ValueSource(value, origin, theme_name)
-
-        merge(self._defaults, "docDefaults")
+        self._merge_font_layer(
+            values, sources, self._defaults, "docDefaults", "doc_defaults", explicit
+        )
         for item in self.chain(style):
-            merge(_style_rfonts(item), item.name)
+            self._merge_font_layer(
+                values, sources, _style_rfonts(item), item.name, "paragraph", explicit
+            )
         return values, sources
 
     def fonts(self, style) -> dict:
         return self.fonts_with_sources(style)[0]
 
+    def character_style_for_run(self, run):
+        """返回 run 的字符样式；没有显式 rStyle 时返回 None。"""
+        rpr = run._element.find(qn("w:rPr"))
+        if rpr is None:
+            return None
+        rstyle = rpr.find(qn("w:rStyle"))
+        if rstyle is None:
+            return None
+        return self._styles_by_id.get(rstyle.get(qn("w:val")))
+
+    def fonts_for_character_style(self, paragraph_style, character_style) -> tuple[dict, dict]:
+        """在段落样式之上叠加字符样式；字符样式内的显式/主题属性可覆盖段落样式。"""
+        values, sources = self.fonts_with_sources(paragraph_style)
+        explicit: set[str] = set()
+        for item in self.chain(character_style):
+            self._merge_font_layer(
+                values, sources, _style_rfonts(item), item.name, "character", explicit
+            )
+        return values, sources
+
+    def run_fonts_with_sources(self, run, paragraph_style) -> tuple[dict, dict]:
+        """返回 run 级有效字体：段落样式 → 字符样式 → run 直接格式。"""
+        character_style = self.character_style_for_run(run)
+        if character_style is not None:
+            values, sources = self.fonts_for_character_style(paragraph_style, character_style)
+        else:
+            values, sources = self.fonts_with_sources(paragraph_style)
+            values = dict(values)
+            sources = dict(sources)
+        rpr = run._element.find(qn("w:rPr"))
+        rfonts = _rfonts_of_element(rpr)
+        if rfonts:
+            explicit: set[str] = set()
+            self._merge_font_layer(values, sources, rfonts, "run", "run", explicit)
+        return values, sources
+
     def size_source(self, style) -> ValueSource:
         for item in reversed(self.chain(style)):
             size = item.font.size
             if size is not None:
-                return ValueSource(size.pt, item.name)
+                return ValueSource(size.pt, item.name, level="paragraph")
         default = _doc_default_size(self.doc)
         if default is not None:
-            return ValueSource(default, "docDefaults")
-        return ValueSource(None, "missing")
+            return ValueSource(default, "docDefaults", level="doc_defaults")
+        return ValueSource(None, "missing", level="missing")
 
     def size(self, style) -> float | None:
         value = self.size_source(style).value
         return value if isinstance(value, float) else None
+
+    def run_size_source(self, run, paragraph_style) -> ValueSource:
+        """返回 run 级有效字号：段落样式 → 字符样式 → run 直接格式。"""
+        source = self.size_source(paragraph_style)
+        character_style = self.character_style_for_run(run)
+        if character_style is not None:
+            for item in reversed(self.chain(character_style)):
+                size = item.font.size
+                if size is not None:
+                    source = ValueSource(size.pt, item.name, level="character")
+                    break
+        rpr = run._element.find(qn("w:rPr"))
+        if rpr is not None:
+            for tag in ("w:sz", "w:szCs"):
+                size = rpr.find(qn(tag))
+                if size is not None:
+                    try:
+                        value = int(size.get(qn("w:val"))) / 2
+                    except (TypeError, ValueError):
+                        continue
+                    return ValueSource(value, "run", level="run")
+        return source
 
     def line_spacing_source(self, style) -> ValueSource:
         for item in reversed(self.chain(style)):
@@ -228,11 +307,11 @@ class StyleResolver:
             if spacing is None:
                 continue
             value = spacing if isinstance(spacing, float) else spacing.pt
-            return ValueSource(value, item.name)
+            return ValueSource(value, item.name, level="paragraph")
         default = _doc_default_line_spacing(self.doc)
         if default is not None:
-            return ValueSource(default, "docDefaults")
-        return ValueSource(None, "missing")
+            return ValueSource(default, "docDefaults", level="doc_defaults")
+        return ValueSource(None, "missing", level="missing")
 
     def line_spacing(self, style) -> float | None:
         value = self.line_spacing_source(style).value

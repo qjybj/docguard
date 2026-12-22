@@ -34,6 +34,11 @@ def build_repair_plan(path: Path, expect: Expectation | None = None) -> dict:
         if finding.rule == "CV-005":
             layer = "conversion"
             target = finding.action_target or "pandoc"
+        elif finding.rule == "CV-006":
+            layer = "output"
+            target = finding.action_target or (
+                "run" if finding.source_kind == "run" else finding.source_style
+            )
         else:
             layer = "reference_template"
             target = finding.action_target or finding.source_style

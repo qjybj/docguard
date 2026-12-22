@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fidelitygate"
-version = "0.5.0"
+version = "0.6.0"
 description = "Markdown→DOCX 保真归因与最小修复：模板体检、根因定位与修复建议"
 readme = "README.md"
 requires-python = ">=3.10"

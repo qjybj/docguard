@@ -25,6 +25,7 @@ _SUBJECTS = {
     "CV-003": "正文行距",
     "CV-004": "一级标题",
     "CV-005": "目录",
+    "CV-006": "局部直接格式",
 }
 
 
@@ -55,6 +56,8 @@ class FidelityFinding:
     message: str = ""
     action: str = ""
     action_target: str = ""
+    runs: int = 0
+    samples: list[str] = field(default_factory=list)
 
 
 def _has_toc(path: Path) -> bool:
@@ -90,6 +93,25 @@ def _fmt_spacing(value: float | None) -> str:
     return f"{value:g}" if value is not None else "未设置"
 
 
+def _run_script(text: str) -> str:
+    """CJK 内容按 eastAsia 字体读；其余按 ascii 读。"""
+    for char in text:
+        if "\u3400" <= char <= "\u4dbf" or "\u4e00" <= char <= "\u9fff":
+            return "eastAsia"
+    return "ascii"
+
+
+def _sample_text(text: str, limit: int = 24) -> str:
+    compact = " ".join(text.split())
+    if len(compact) <= limit:
+        return compact
+    return compact[: limit - 1] + "…"
+
+
+def _size_matches(value: object, expected: float) -> bool:
+    return isinstance(value, (int, float)) and abs(float(value) - expected) <= 0.1
+
+
 def _pick_font(resolver, style) -> tuple[str | None, ValueSource | None, str]:
     fonts, sources = resolver.fonts_with_sources(style)
     script = "eastAsia" if fonts.get("eastAsia") else "ascii"
@@ -99,6 +121,10 @@ def _pick_font(resolver, style) -> tuple[str | None, ValueSource | None, str]:
 def _source_parts(source: ValueSource | None) -> tuple[str, str, str | None]:
     if source is None:
         return "missing", "missing", None
+    if source.level == "run":
+        return "run", "run", source.theme_attr
+    if source.level == "character":
+        return "character_style", source.style, source.theme_attr
     if source.theme_attr:
         return "theme", source.style, source.theme_attr
     if source.style == "docDefaults":
@@ -108,6 +134,20 @@ def _source_parts(source: ValueSource | None) -> tuple[str, str, str | None]:
 
 def _source_label(source: ValueSource | None) -> str:
     return source.label if source is not None else "未设置"
+
+
+def _action_for_run(prop: str, expected: str, source: ValueSource | None) -> str:
+    kind = "字体" if prop == "font" else "字号"
+    if source is None:
+        return f"显式设置该 run 的{kind}为 {expected}"
+    if source.level == "run":
+        return f"移除该 run 的直接{kind}设置，回到段落/字符样式（期望 {expected}）"
+    if source.level == "character":
+        return (
+            f"检查字符样式 {source.style} 的{kind}定义，或移除该字符样式应用"
+            f"（期望 {expected}）"
+        )
+    return f"检查该 run 的{kind}来源并改回 {expected}"
 
 
 def _action_for(
@@ -151,6 +191,9 @@ def collect_fidelity_findings(path: Path, expect: Expectation | None = None) -> 
         style_name: str,
         source: ValueSource | None,
         index: int,
+        *,
+        run_level: bool = False,
+        sample: str | None = None,
     ) -> None:
         kind, source_style, theme_attr = _source_parts(source)
         key = (rule, prop, style_name, source_style, kind, theme_attr, expected, actual)
@@ -168,10 +211,71 @@ def collect_fidelity_findings(path: Path, expect: Expectation | None = None) -> 
                 "source": source,
                 "count": 0,
                 "paragraphs": [],
+                "runs": 0,
+                "samples": [],
             }
             records[key] = item
-        item["count"] += 1
-        item["paragraphs"].append(index)
+        if run_level:
+            item["runs"] += 1
+            if sample and len(item["samples"]) < 20:
+                item["samples"].append(sample)
+            if index not in item["paragraphs"]:
+                item["paragraphs"].append(index)
+                item["count"] += 1
+        else:
+            item["count"] += 1
+            item["paragraphs"].append(index)
+
+    def scan_runs(
+        paragraph,
+        style,
+        style_name: str,
+        expected_font: str,
+        expected_size: float,
+        index: int,
+    ) -> None:
+        """检测段落内 run 级覆盖；只在局部值既偏离期望、又偏离段落样式时报告。"""
+        paragraph_fonts = resolver.fonts_with_sources(style)[0]
+        paragraph_size = resolver.size_source(style).value
+        for run in paragraph.runs:
+            text = run.text.strip()
+            if not text:
+                continue
+            script = _run_script(text)
+            sample = _sample_text(text)
+            run_fonts, run_sources = resolver.run_fonts_with_sources(run, style)
+            run_font = run_fonts.get(script)
+            paragraph_font = paragraph_fonts.get(script)
+            if run_font != expected_font and run_font != paragraph_font:
+                record(
+                    "CV-006",
+                    "font",
+                    expected_font,
+                    run_font or "未设置",
+                    paragraph,
+                    style_name,
+                    run_sources.get(script),
+                    index,
+                    run_level=True,
+                    sample=sample,
+                )
+            run_size_source = resolver.run_size_source(run, style)
+            run_size = run_size_source.value
+            if not _size_matches(run_size, expected_size) and not _size_matches(
+                run_size, paragraph_size
+            ):
+                record(
+                    "CV-006",
+                    "font_size",
+                    _fmt_size(expected_size),
+                    _fmt_size(run_size if isinstance(run_size, (int, float)) else None),
+                    paragraph,
+                    style_name,
+                    run_size_source,
+                    index,
+                    run_level=True,
+                    sample=sample,
+                )
 
     for index, paragraph in paragraphs:
         text = paragraph.text.strip()
@@ -227,6 +331,7 @@ def collect_fidelity_findings(path: Path, expect: Expectation | None = None) -> 
                         spacing_source,
                         index,
                     )
+            scan_runs(paragraph, style, style_name, expect.body_font, expect.body_size, index)
 
         if style_name in HEADING1_STYLES:
             got_font, source, _script = _pick_font(resolver, style)
@@ -254,22 +359,52 @@ def collect_fidelity_findings(path: Path, expect: Expectation | None = None) -> 
                     size_source,
                     index,
                 )
+            scan_runs(
+                paragraph,
+                style,
+                style_name,
+                expect.heading1_font,
+                expect.heading1_size,
+                index,
+            )
 
     findings: list[FidelityFinding] = []
     for item in records.values():
         subject = _SUBJECTS[item["rule"]]
-        if item["rule"] == "CV-004":
+        is_run_override = item["rule"] == "CV-006"
+        if is_run_override:
+            subject = "局部字体覆盖" if item["prop"] == "font" else "局部字号覆盖"
+        elif item["rule"] == "CV-004":
             subject += "字体" if item["prop"] == "font" else "字号"
-        message = (
-            f"{subject}应为 {item['expected']}，实际为 {item['actual']}"
-            f"（{item['count']} 段；来源：{_source_label(item['source'])}）"
-        )
+        if is_run_override:
+            sample_text = ""
+            if item["samples"]:
+                sample_text = "；样例：" + "、".join(
+                    f"「{sample}」" for sample in item["samples"][:3]
+                )
+            message = (
+                f"{subject}：实际为 {item['actual']}，期望 {item['expected']}"
+                f"（{item['count']} 段 / {item['runs']} 处 run；"
+                f"来源：{_source_label(item['source'])}{sample_text}）"
+            )
+        else:
+            message = (
+                f"{subject}应为 {item['expected']}，实际为 {item['actual']}"
+                f"（{item['count']} 段；来源：{_source_label(item['source'])}）"
+            )
         action_target = item["source_style"]
         if item["source_style"] == "missing":
             action_target = item["style"] or action_target
         if item["rule"] == "CV-004":
             # 一级标题与正文的期望不同；即使值继承自 Normal，也不能把 Normal 改成标题字体。
             action_target = item["style"]
+        if is_run_override:
+            action_target = "run" if item["source_kind"] == "run" else f"char:{item['source_style']}"
+            action = _action_for_run(item["prop"], item["expected"], item["source"])
+        else:
+            action = _action_for(
+                item["prop"], item["expected"], item["source"], target=action_target
+            )
         findings.append(
             FidelityFinding(
                 rule=item["rule"],
@@ -283,8 +418,10 @@ def collect_fidelity_findings(path: Path, expect: Expectation | None = None) -> 
                 count=item["count"],
                 paragraphs=item["paragraphs"],
                 message=message,
-                action=_action_for(item["prop"], item["expected"], item["source"], target=action_target),
+                action=action,
                 action_target=action_target,
+                runs=item["runs"],
+                samples=item["samples"],
             )
         )
 
@@ -326,6 +463,11 @@ def verify_docx(path: Path, expect: Expectation | None = None) -> list:
                 evidence=(
                     f"source={finding.source_style}; kind={finding.source_kind}; "
                     f"count={finding.count}; theme_attr={finding.theme_attr or '-'}"
+                    + (
+                        f"; runs={finding.runs}; samples={'; '.join(finding.samples[:3])}"
+                        if finding.runs
+                        else ""
+                    )
                 ),
                 action=finding.action,
             )
