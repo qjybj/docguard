@@ -15,7 +15,7 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 
 1. **模板体检**：在转换前发现主题字体残留、Body Text / First Paragraph 与 Normal 不一致、必需样式缺失、样式继承循环等风险。
 2. **保真归因**：`verify` 不只看最终值，还给出 `ValueSource`：这个值实际来自哪个样式、主题属性或 `docDefaults`，以及它影响了多少段。
-3. **根因压缩**：`repair-plan` 把同一来源的多个问题合并成一个动作，输出“|问题| 段落问题 → |动作| 个修复动作”。
+3. **根因压缩**：`repair-plan` 把同一来源的多个问题合并成根因组，再用集合覆盖选出成本最低的动作集，输出“|问题| 段落问题 → |动作| 个修复动作”以及每个动作覆盖了哪些 Finding。
 4. **最小模板修复**：`template-fix` 把主题字体物化为显式字体、统一正文样式，并先备份模板再写回。
 
 一个典型场景：132 个段落正文变成 11pt，实际上只需改参考模板的 Body Text 样式一处；另有 4 个 run 级覆盖才需要单独处理。
@@ -28,7 +28,7 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 | `fix` | 自动修复 L1 规则，生成 fixed.md / changes.json / diff.html |
 | `fix --preview` | 套用 reference.docx 调用 pandoc 生成 Word 预览（需要本机 pandoc） |
 | `verify [--explain]` | 校验 docx 的正文/标题/行距/目录与 run 级直接覆盖，并给出根因、来源与建议动作 |
-| `repair-plan` | 把保真 Findings 压缩成根因动作（JSON 或文本） |
+| `repair-plan` | 把保真 Findings 压缩成最小成本的动作集（JSON 或文本） |
 | `template-check` | 对 `reference.docx` 做转换契约体检（TPL-001~007） |
 | `template-fix` | 加固模板：主题字体物化、正文样式统一、补页脚页码、题注样式显式化、备份后写回 |
 | `gui` | Tkinter 简易桌面界面 |
@@ -38,7 +38,7 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 ## 当前研发方向（Issues）
 
 - [#10 保真归因：覆盖 run 级直接格式与字符样式](https://github.com/qjybj/docguard/issues/10) — **已实现于 v0.6.0（@qjybj）**
-- [#11 repair-plan v2：动作覆盖与最小修复集](https://github.com/qjybj/docguard/issues/11)
+- [#11 repair-plan v2：动作覆盖与最小修复集](https://github.com/qjybj/docguard/issues/11) — **已合并（PR #15，待发布）**
 - [#12 style-fidelity 基准：模板 × 样式 × pandoc 版本](https://github.com/qjybj/docguard/issues/12)
 - [#13 template-check 扩展：页面、页眉页脚、编号与样式覆盖](https://github.com/qjybj/docguard/issues/13)
 - [#14 可追溯转换：Markdown 行号 ↔ DOCX 段落](https://github.com/qjybj/docguard/issues/14)
@@ -94,7 +94,19 @@ out/demo.fixed.docx: 1 个问题
 fidelitygate repair-plan out/demo.fixed.docx --json
 ```
 
-输出结构包含 `total_paragraph_issues`、`root_causes`、`actions`。一个动作可以覆盖同源的一整组段落问题。
+输出结构包含 `total_paragraph_issues`、`root_causes`、`actions`，v2 新增 `findings`、`covered_findings`、`uncovered_findings`、`total_cost`、`candidates_evaluated` 与 `cost_model`。
+
+每个动作带 `cost` 与 `covered_findings`：一个动作可以覆盖多个根因组。例如三个正文样式都残留同一主题字体时，计划不会给出三条“改样式”，而是一条主题动作：
+
+```text
+报告.docx: 4 个段落问题 → 1 个修复动作（总成本 3，评估 6 个候选）
+
+[A1] reference_template / theme:minorEastAsia / font  fixes=4  cost=3  rules=CV-001
+    修改参考模板主题属性 minorEastAsia：把字体物化为 宋体（影响整篇文档，需先确认其他样式）
+    覆盖：F1,F2,F3
+```
+
+**成本模型**（数值越小越优先）：`reference_template` / `conversion` = 1；`source` = 2 + 每处 1；`output` = 4 + 每处 1；主题动作额外 +2（影响整篇文档）。选择器是确定性贪心集合覆盖：每轮取“成本 / 新覆盖 Finding 数”最小的候选，平手时优先覆盖更多 Finding，因此同样的输入永远得到同样的计划。
 
 ### 5. 转换前先做模板体检
 
@@ -130,7 +142,7 @@ fixed.md ──pandoc + reference.docx──▶ docx
 
 - `verify` 已覆盖样式级与 run 级直接格式；run 级字体当前按文本主脚本选择（中文按 `eastAsia`，其余按 `ascii`），超链接内 run、复杂文本框/字段和混合脚本逐字符级检查仍有限制。
 - `template-check` 只检查代码中列出的必需样式与主题字体属性；不检查页眉页脚、编号、三线表边框和所有直接格式。
-- `repair-plan` 的 MVP 最小化规则是“同源问题合并”；跨动作的集合覆盖优化尚未实现。
+- `repair-plan` 用贪心集合覆盖选动作集，不保证全局最优；成本模型是固定的启发式权重，不含真实工时估计；`source` / `output` 层只给出建议，不生成补丁。
 - `template-fix` 只做可解释的模板加固，不创建缺失样式，也不改页面设置。
 - `ST-004` 仍是简化的 GB/T 7714 检查，不是完整文献著录解析；需要更强的文献检查可使用 `gbt7714-2025-check`。
 - GUI 目前对应的是原有的检查/修复/校验入口；新增诊断命令以 CLI 为主。

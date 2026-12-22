@@ -2,7 +2,7 @@
 
 > 项目曾用名 **DocGuard**；2026-12-22 起更名为 **FidelityGate**。以下 0.4.x 及更早记录保留历史名称。
 
-## Unreleased
+## 未发布
 
 ### Added
 
@@ -14,12 +14,19 @@
 
 ### Changed
 
+- `repair-plan` v2：从“同源合并”升级为**候选动作 + 确定性贪心集合覆盖**（#11）；
+  - 新增 `source`（源 Markdown）与 `output`（成品兜底）层候选，与原有 `reference_template` / `conversion` 并列；
+  - 引入成本模型：`conversion` / `reference_template` = 1，`source` = 2 + 每处 1，`output` = 4 + 每处 1，主题动作额外 +2；
+  - 一个动作可以覆盖多个根因组（同一主题属性下的多个正文样式），计划动作数少于逐组处理；
+  - JSON 新增 `findings`、`covered_findings`、`uncovered_findings`、`total_cost`、`candidates_evaluated`、`cost_model`，动作新增 `cost` 与 `covered_findings`；原有字段全部保留。
+- 根因组的分组键不再包含 `theme_attr` 与 `source_kind`：同一目标上“主题残留”与“显式错值”合并为一个动作。
 - `templates/reference.docx` 补齐 A4 纸张与页边距、页脚 `PAGE` 字段、题注样式显式字体，仓库模板体检保持 0 问题。
 
 ### Verified
 
 - 新增 TPL-005/006/007 的正例与反例测试，覆盖修复闭环；
-- 测试：73 passed；`ruff check src tests` 通过。
+- 新增 6 个 repair-plan v2 测试：主题动作跨组覆盖、成本不足时不选主题动作、Finding 全覆盖且不重复、计划确定性、旧字段兼容、成本模型分层结果
+- 测试：79 passed；`ruff check src tests` 通过
 
 ### Known limitations
 
