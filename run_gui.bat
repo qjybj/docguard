@@ -1,7 +1,7 @@
 @echo off
 cd /d "%~dp0"
 if exist ".venv\Scripts\pythonw.exe" (
-  start "" ".venv\Scripts\pythonw.exe" -m docguard.gui
+  start "" ".venv\Scripts\pythonw.exe" -m fidelitygate.gui
 ) else (
-  python -m docguard.gui
+  python -m fidelitygate.gui
 )

@@ -1,120 +1,165 @@
-# 开源课程项目 · 工作库
+# FidelityGate
 
-> 课程最终汇报项目。目标不是"做一个作业"，而是走完一次完整的开源实践：
-> **扎根活跃项目贡献 PR → 从真实痛点中定义 3 个问题 → 自建项目解决 → 完善为可长期维护的项目 → 论文与答辩**。
+> **Markdown→DOCX 保真归因与最小修复。**
+> 不只报“字体不对”，而是解释它来自 `docDefaults`、样式继承、主题字体还是局部覆盖，并把同类问题压缩成少数可执行的修复动作。
 
-## 当前状态
+**曾用名：DocGuard（2026-12 更名为 FidelityGate）。** 原仓库名与 `raccioly/docguard` 冲突；新名字强调项目真正专注的层次：转换保真（fidelity）与质量门禁（gate）。
 
-| 事项 | 状态 | 位置 |
-|---|---|---|
-| 选题 | 🟢 DocGuard 2.0 已定稿（ADR-001） | `docs/01-选题/决策记录.md` |
-| 共享仓库 | ✅ [qjybj/docguard](https://github.com/qjybj/docguard)（私有） | `docs/02-计划/团队接入指南.md` |
-| 上游项目贡献 | ⬜ 团队 5 人各 ≥1 merged；个人保底 1、目标 2 | `contributions/` |
-| 初版汇报 | ⬜ 截止 **2026-12-31** | `docs/02-计划/路线图.md` |
-| 项目完成 | ⬜ 2027-02 ~ 05 | `docs/02-计划/路线图.md` |
-| 论文 | ⬜ 未开始 | `docs/03-论文/` |
-| 答辩 | ⬜ 未开始 | `docs/04-答辩/` |
-| GitHub 推送 | ⚠️ 网络不稳，方案待选 | `contributions/GitHub访问.md` |
-| 项目骨架 | 🟢 `check` / `fix` / `verify` 可用（15 条规则 / 51 个测试） | `src/docguard/` |
+## 为什么不是“又一个 Markdown 转 Word 工具”
 
-## 四阶段路线
+2026 年，Markdown→规范 Word 和 Word 格式检查都已经有成熟项目：`pandoc`、`md-to-word`、`texere`、`edgemint`、`WordFormat`、`GoodPaper`、`limae` 等。继续堆功能（更多规则、更多转换格式、更多 Agent 集成）没有意义。
 
-| 阶段 | 目标 | 关键产出 | 对应目录 |
-|---|---|---|---|
-| P1 扎根 | 选定方向，读懂 1–2 个上游项目，提交并合并 PR | 上游分析笔记、merged PR、贡献日志 | `research/`、`contributions/` |
-| P2 立题 | 从上游 issue / 使用体验中提炼 3 个真实问题 | 问题清单、可行性论证、方案对比 | `research/三个问题.md` |
-| P3 自建 | 实现 MVP 并迭代到可用 | 可运行项目、README、测试、Release | `src/` |
-| P4 收尾 | 完善为长期可维护项目，写作与答辩 | 论文、答辩 PPT、路线图与治理文件 | `docs/03-论文/`、`docs/04-答辩/` |
+FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 
-各阶段的周次、里程碑和验收标准见 `docs/02-计划/路线图.md`。
+1. **模板体检**：在转换前发现主题字体残留、Body Text / First Paragraph 与 Normal 不一致、必需样式缺失、样式继承循环等风险。
+2. **保真归因**：`verify` 不只看最终值，还给出 `ValueSource`：这个值实际来自哪个样式、主题属性或 `docDefaults`，以及它影响了多少段。
+3. **根因压缩**：`repair-plan` 把同一来源的多个问题合并成一个动作，输出“|问题| 段落问题 → |动作| 个修复动作”。
+4. **最小模板修复**：`template-fix` 把主题字体物化为显式字体、统一正文样式，并先备份模板再写回。
 
-## 目录导航
+一个典型场景：132 个段落正文变成 11pt，实际上只需改参考模板的 Body Text 样式一处；另有 4 个 run 级覆盖才需要单独处理。
 
-```
-oss-course/
-├─ README.md                 本文件：总览与导航
-├─ .gitignore
-├─ docs/
-│  ├─ 00-课程要求与评分.md    课程硬性要求、评分标准、待确认事项
-│  ├─ 01-选题/               选题工作台、候选方向、决策记录
-│  ├─ 02-计划/               路线图、周报模板
-│  ├─ 03-论文/               论文提纲与写作素材
-│  └─ 04-答辩/               答辩提纲与演示脚本
-├─ research/
-│  ├─ 候选项目库/            候选上游项目索引 + 项目卡片
-│  └─ 三个问题.md            问题定义标准与候选问题
-├─ contributions/            PR 追踪表、贡献日志、上游环境搭建记录
-├─ src/docguard/             DocGuard 源码（check 已可运行）
-├─ notes/                    技术笔记、阅读笔记
-└─ assets/                   截图、架构图、演示素材
-```
+## 功能列表（0.5.0 MVP）
 
-## DocGuard 快速开始
+| 命令 | 作用 |
+|---|---|
+| `check` | 检查 Markdown 中文排版（ZH-001~005）与结构（ST-001~005） |
+| `fix` | 自动修复 L1 规则，生成 fixed.md / changes.json / diff.html |
+| `fix --preview` | 套用 reference.docx 调用 pandoc 生成 Word 预览（需要本机 pandoc） |
+| `verify [--explain]` | 校验 docx 的正文/标题/行距/目录，并给出根因、来源与建议动作 |
+| `repair-plan` | 把保真 Findings 压缩成根因动作（JSON 或文本） |
+| `template-check` | 对 `reference.docx` 做转换契约体检（TPL-001~004） |
+| `template-fix` | 加固模板：浏览器式字体物化、正文样式统一、备份后写回 |
+| `gui` | Tkinter 简易桌面界面 |
 
-需要 Python 3.11+（`py -0p` 查看已装版本）。
+> 0.5.0 的 `verify`、`repair-plan`、`template-check`、`template-fix` 是新的观察/诊断层；原有 `check`/`fix`/`verify` 行为保留兼容。
+
+## 快速开始
+
+需要 Python 3.10+。当前 MVP 没有发布到 PyPI，请从仓库安装：
 
 ```powershell
+git clone https://github.com/qjybj/FidelityGate.git
+cd FidelityGate
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-
-docguard check examples/demo.md
-docguard fix examples/demo.md -o out --preview --toc --reference templates/reference.docx
-docguard verify out/demo.fixed.docx
-docguard gui
-pytest
 ```
 
-如果激活脚本被执行策略拦截，改用绝对路径调用：
+### 1. 检查、修复 Markdown
 
 ```powershell
-.\.venv\Scripts\python.exe -m docguard check examples/demo.md
-.\.venv\Scripts\python.exe -m pytest -q
+fidelitygate check examples/demo.md
+fidelitygate fix examples/demo.md -o out --apply
 ```
 
-## 打包成 exe
+### 2. 生成 Word 预览
 
-给没有 Python 的电脑（比如答辩现场）用：
+```powershell
+fidelitygate fix examples/demo.md -o out --preview --toc --reference templates/reference.docx
+```
+
+需要本机安装 pandoc（或设置 `PANDOC` 环境变量）。
+
+### 3. 保真校验与归因
+
+```powershell
+fidelitygate verify out/demo.fixed.docx --explain
+```
+
+输出示例：
+
+```text
+out/demo.fixed.docx: 1 个问题
+
+  12:1   CV-002  正文字号应为 12pt，实际为 11pt（128 段；来源：Body Text）
+       cause: template_style
+       evidence: source=Body Text; kind=template_style; count=128; theme_attr=-
+       action: 修改参考模板样式 Body Text：设置字号为 12pt
+```
+
+### 4. 生成最小修复计划
+
+```powershell
+fidelitygate repair-plan out/demo.fixed.docx --json
+```
+
+输出结构包含 `total_paragraph_issues`、`root_causes`、`actions`。一个动作可以覆盖同源的一整组段落问题。
+
+### 5. 转换前先做模板体检
+
+```powershell
+fidelitygate template-check templates/reference.docx
+fidelitygate template-fix templates/reference.docx --apply
+```
+
+`template-fix --apply` 会先写入 `templates/reference.docx.bak`，再覆盖模板。
+
+## 工作流
+
+```text
+Markdown
+  │ check / fix
+  ▼
+fixed.md ──pandoc + reference.docx──▶ docx
+                                      │
+                                      ▼
+                             verify --explain
+                                      │
+                         ┌────────────┴────────────┐
+                         ▼                         ▼
+                   template-check             repair-plan
+                         │                         │
+                         └────── template-fix ─────┘
+                                      │
+                                      ▼
+                              重新转换 + 复验
+```
+
+## 当前限制（明确边界）
+
+- `verify` 目前只解析**样式级**字体/字号/行距，尚未覆盖 run 级直接格式与复杂字符样式。
+- `template-check` 只检查代码中列出的必需样式与主题字体属性；不检查页眉页脚、编号、三线表边框和所有直接格式。
+- `repair-plan` 的 MVP 最小化规则是“同源问题合并”；跨动作的集合覆盖优化尚未实现。
+- `template-fix` 只做可解释的模板加固，不创建缺失样式，也不改页面设置。
+- `ST-004` 仍是简化的 GB/T 7714 检查，不是完整文献著录解析；需要更强的文献检查可使用 `gbt7714-2025-check`。
+- GUI 目前对应的是原有的检查/修复/校验入口；新增诊断命令以 CLI 为主。
+
+## 与相关项目的关系
+
+FidelityGate 不试图替代以下项目，而是补充它们没有覆盖的诊断层：
+
+- [pandoc](https://pandoc.org/)：格式转换事实标准；它的 reference.docx 语义是 FidelityGate 的重要输入。
+- [md-to-word](https://github.com/ls-open/md-to-word)：确定性 Markdown→DOCX 编译器；其模板反推与门禁思路对本项目有启发。
+- [texere](https://github.com/Rayminliu/texere)：模板驱动的渲染/视觉验收流水线。
+- [WordFormat](https://github.com/AfishInLake/WordFormat)：成品 Word 的格式检查与修复。
+- [limae](https://github.com/Luolc/limae)：严谨的中文 Markdown 排版 linter。
+- [pandoc-format-fidelity](https://github.com/markup-carve/pandoc-format-fidelity)：AST 层的格式保真基准；本项目的方向是样式层。
+
+更完整的 2026-12 项目扫描、差异与创新点讨论见 [研究备忘录](research/2026-12-22-相似项目扫描与创新点.md)。
+
+## 开发与测试
+
+```powershell
+pytest -q
+ruff check src tests scripts
+```
+
+当前测试数：59（2026-12-22）。部分测试依赖仓库内的 `templates/reference.docx`。
+
+打包 Windows 单文件 exe：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build_exe.ps1
 ```
 
-产物 `dist\DocGuard.exe`，双击运行。
+产物：`dist\FidelityGate.exe`。
 
-**注意**：exe 不含 pandoc。`check` / `fix` / `verify` 都能用；只有“生成 Word 预览”需要本机装有 pandoc（或设置 `PANDOC` 环境变量）。
+## 规则与文档
 
-输出示例：
+- [规则清单](docs/规则清单.md)
+- [课程过程材料](docs/00-课程要求与评分.md)（包含早期 DocGuard 时期的文档，作为项目历史保留）
+- [研究备忘录](research/2026-12-22-相似项目扫描与创新点.md)
 
-```text
-examples\demo.md: 11 个问题
+## License
 
-   1:1   ST-004  未找到参考文献章节（课程报告通常需要）
-   1:1   ST-005  未找到摘要（课程报告通常需要）
-   1:1   ST-005  未找到关键词（课程报告通常需要）
-   3:1   ZH-005  标题后建议空一行
-   4:2   ZH-001  中英文之间建议加空格
-   4:8   ZH-001  中英文之间建议加空格
-   5:3   ZH-003  中文内容建议使用中文引号“”
-   6:9   ZH-004  行尾有多余空格
-   7:1   ST-001  标题层级从 2 跳到 4，建议补一级
-   7:1   ZH-005  标题前建议空一行
-   7:1   ZH-005  标题后建议空一行
-```
-
-已实现 5 条中文排版规则（ZH-001~005）、5 条结构规则（ST-001~005）和 5 项保真校验（CV-001~005）。
-编号与状态见 `docs/规则清单.md`；设计说明见 `docs/01-选题/自动修复与预览设计.md`。
-
-## 工作约定
-
-1. **一切结论进仓库**：方向对比、放弃的理由、踩过的坑都写进 `docs/`，不留在聊天记录里。
-2. **提交信息**用 `type(scope): 描述`，如 `docs(topic): 补充候选方向评分`、`feat(cli): 支持增量检查`。
-3. **每周一份周报**（`docs/02-计划/周报模板.md`），答辩时的过程材料直接从这里取。
-4. **不刷 PR**：每个 PR 对应一个真实 issue 或明确改进，遵守上游 `CONTRIBUTING`。
-5. **大文件不入库**：依赖、构建产物、模型权重、数据集走 `.gitignore` 或外部存储。
-
-## 边界与风险
-
-- 涉及本机环境（升级 Git/Python/Node、安装全局 CLI、改 PATH、动 DSH 运行环境）的操作，**先说明影响再执行**。
-- 远端仓库、账号、Token 相关操作，**先讨论再执行**。
-- 上游贡献以"能合并、能讲清楚"为准，不追求数量。
+MIT。见 [LICENSE](LICENSE)。

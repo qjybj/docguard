@@ -6,10 +6,10 @@ from pathlib import Path
 
 
 def selftest() -> int:
-    from docguard.engine import check_text
-    from docguard.fix import apply_fixes
-    from docguard.pandoc import find_pandoc
-    from docguard.verify import verify_docx
+    from fidelitygate.engine import check_text
+    from fidelitygate.fix import apply_fixes
+    from fidelitygate.pandoc import find_pandoc
+    from fidelitygate.verify import verify_docx
 
     base = Path(sys.executable).parent
     lines = []
@@ -53,6 +53,6 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         raise SystemExit(selftest())
 
-    from docguard.gui import main
+    from fidelitygate.gui import main
 
     main()

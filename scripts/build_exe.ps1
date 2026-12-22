@@ -1,4 +1,4 @@
-# Build single-file DocGuard.exe (PyInstaller, onefile + windowed)
+# Build single-file FidelityGate.exe (PyInstaller, onefile + windowed)
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
@@ -12,14 +12,14 @@ if (-not (Test-Path ".venv\Scripts\python.exe")) {
     --clean `
     --onefile `
     --windowed `
-    --name DocGuard `
+    --name FidelityGate `
     --add-data "templates/reference.docx;templates" `
     --paths src `
     packaging\entry.py
 
-if (Test-Path "dist\DocGuard.exe") {
-    $size = [math]::Round((Get-Item "dist\DocGuard.exe").Length / 1MB, 1)
-    Write-Output "Built: dist\DocGuard.exe ($size MB)"
+if (Test-Path "dist\FidelityGate.exe") {
+    $size = [math]::Round((Get-Item "dist\FidelityGate.exe").Length / 1MB, 1)
+    Write-Output "Built: dist\FidelityGate.exe ($size MB)"
 } else {
-    throw "Build failed: dist\DocGuard.exe not found"
+    throw "Build failed: dist\FidelityGate.exe not found"
 }

@@ -1,4 +1,4 @@
-"""生成《DocGuard 立项说明与团队分工》docx。"""
+"""生成《FidelityGate 立项说明与团队分工》docx。"""
 
 import os
 
@@ -9,7 +9,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-OUT = r"D:\Projects\oss-course\docs\02-计划\DocGuard-立项与分工.docx"
+OUT = r"D:\Projects\oss-course\docs\02-计划\FidelityGate-立项与分工.docx"
 
 NAVY = RGBColor(0x1F, 0x38, 0x64)
 GRAY = RGBColor(0x59, 0x59, 0x59)
@@ -201,7 +201,7 @@ def add_page_number_footer(section):
     footer = section.footer
     p = footer.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r1 = p.add_run("DocGuard 立项说明 v0.1 · 第 ")
+    r1 = p.add_run("FidelityGate 立项说明 v0.1 · 第 ")
     r1.font.size = Pt(8)
     r1.font.color.rgb = GRAY
     r1.font.name = "微软雅黑"
@@ -255,7 +255,7 @@ def main():
 
     title = doc.add_paragraph()
     title.paragraph_format.space_after = Pt(2)
-    tr = title.add_run("DocGuard 立项说明与团队分工")
+    tr = title.add_run("FidelityGate 立项说明与团队分工")
     tr.bold = True
     tr.font.size = Pt(22)
     tr.font.name = "微软雅黑"
@@ -274,7 +274,7 @@ def main():
     doc.add_heading("一、一句话", level=1)
     add_callout(
         doc,
-        "DocGuard 是一个中文课程文档的质量门禁：检查 Markdown 规范 → 转成 docx → "
+        "FidelityGate 是一个中文课程文档的质量门禁：检查 Markdown 规范 → 转成 docx → "
         "校验转换后的样式保真 → 输出报告。目标不是再做一个编辑器，而是补上通用工具"
         "（markdownlint / pandoc）不管的那一段。",
     )
@@ -317,7 +317,7 @@ def main():
         "convert：调用 pandoc，支持 reference.docx 模板",
         "verify：字体、字号、行距、标题样式、目录 5 项",
         "report：HTML 报告（问题 + 行号 + 修复建议）",
-        "配置文件 docguard.yml",
+        "配置文件 fidelitygate.yml",
         "--fix：只修空格与标点（低风险）",
     ])
     add_body(doc, "不做（写进 README）：", bold=True, space_after=2)
@@ -332,7 +332,7 @@ def main():
     doc.add_heading("五、技术架构", level=1)
     add_code(
         doc,
-        "docguard/\n"
+        "fidelitygate/\n"
         "├─ cli.py          check / convert / verify / report\n"
         "├─ parser/         Markdown → AST（markdown-it-py）\n"
         "├─ rules/          规则引擎（YAML 配置）\n"

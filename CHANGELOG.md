@@ -1,5 +1,28 @@
 # Changelog
 
+> 项目曾用名 **DocGuard**；2026-12-22 起更名为 **FidelityGate**。以下 0.4.x 及更早记录保留历史名称。
+
+## 0.5.0 — 2026-12-22
+
+### Changed
+
+- 项目更名为 **FidelityGate**：包名 `fidelitygate`、CLI `fidelitygate`、入口模块 `fidelitygate.cli`
+- 仓库准备改为公开；主叙事从“又一个质量门禁”收窄为“Markdown→DOCX 保真归因与最小修复”
+
+### Added
+
+- `verify --explain`：每个保真问题带 `cause` / `evidence` / `action`，并记录有效值来源（`docDefaults` / `style` / `theme`）
+- `verify` 将同源、同值、同属性的段落问题合并为 Finding，并统计受影响段落数
+- `repair-plan`：把 Findings 压缩为最小修复动作，输出 `root_causes` 与 `actions`
+- `template-check`：TPL-001~004，检查主题字体残留、正文样式族不一致、必需样式缺失、继承循环
+- `template-fix`：备份后加固 reference.docx，物化主题字体、统一正文样式；可配合 `--apply`
+- `tests/test_fidelity.py`：归因、根因压缩、模板体检与模板加固测试
+
+### Verified
+
+- 测试：59 passed
+- `ruff check src tests scripts`：通过
+
 ## 0.4.1 — 2026-11-18
 
 ### Fixed

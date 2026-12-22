@@ -73,6 +73,7 @@ out/
 .env.*
 !.env.example
 *.local
+*.bak
 secrets/
 
 # ---- Paper temp files ----

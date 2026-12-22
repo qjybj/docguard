@@ -1,6 +1,6 @@
 import unittest
 
-from docguard.engine import check_text
+from fidelitygate.engine import check_text
 
 
 def hits(text: str, rule: str):

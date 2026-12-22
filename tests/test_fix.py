@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from docguard.cli import main
-from docguard.fix import apply_fixes
+from fidelitygate.cli import main
+from fidelitygate.fix import apply_fixes
 
 
 class ApplyFixesTest(unittest.TestCase):

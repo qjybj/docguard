@@ -1,4 +1,4 @@
-"""DocGuard 简易桌面界面（Tkinter）。
+"""FidelityGate 简易桌面界面（Tkinter）。
 
 只是一个薄壳：选文件、点按钮、显示结果。所有逻辑仍由 engine / fix / verify 提供。
 """
@@ -34,7 +34,7 @@ TEMPLATE = APP_ROOT / "templates" / "reference.docx"
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
-        root.title(f"DocGuard {__version__}")
+        root.title(f"FidelityGate {__version__}")
         root.geometry("920x620")
         root.minsize(720, 480)
 

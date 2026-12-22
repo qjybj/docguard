@@ -6,7 +6,7 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Pt
 
-from docguard.verify import Expectation, verify_docx
+from fidelitygate.verify import Expectation, verify_docx
 
 
 def make_docx(tmp: Path, body_font="宋体", body_size=12.0, heading_font="黑体") -> Path:

@@ -14,6 +14,9 @@ class Issue:
     severity: str = "warning"  # error / warning / info
     fixable: bool = False
     suggestion: str | None = None
+    cause: str | None = None
+    evidence: str | None = None
+    action: str | None = None
 
 
 @dataclass

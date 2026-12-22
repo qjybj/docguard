@@ -3,13 +3,13 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "docguard-cli"
-version = "0.4.1"
-description = "中文课程文档质量门禁：检查、安全修复、docx 转换与保真校验"
+name = "fidelitygate"
+version = "0.5.0"
+description = "Markdown→DOCX 保真归因与最小修复：模板体检、根因定位与修复建议"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "DocGuard contributors" }]
+authors = [{ name = "FidelityGate contributors" }]
 dependencies = ["python-docx>=1.1"]
 
 [project.optional-dependencies]
@@ -17,7 +17,7 @@ dev = ["pytest>=8", "ruff>=0.6"]
 pack = ["pyinstaller>=6"]
 
 [project.scripts]
-docguard = "docguard.cli:main"
+fidelitygate = "fidelitygate.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -3,7 +3,7 @@
 流程：
 1. 基于 pandoc 默认 reference.docx 定制模板（宋体 12、黑体 16、1.5 倍行距）
 2. pandoc 转换，带 --toc
-3. docguard verify 校验，期望 0 问题
+3. fidelitygate verify 校验，期望 0 问题
 """
 
 import os
@@ -14,7 +14,7 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Pt
 
-from docguard.verify import verify_docx
+from fidelitygate.verify import verify_docx
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "spike" / "out"

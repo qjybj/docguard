@@ -1,4 +1,4 @@
-"""生成《DocGuard 到底是干啥的？》通俗版 docx。"""
+"""生成《FidelityGate 到底是干啥的？》通俗版 docx。"""
 
 import os
 
@@ -17,13 +17,13 @@ from docx_style import (
     setup_document,
 )
 
-OUT = r"D:\Projects\oss-course\docs\02-计划\DocGuard-通俗说明.docx"
+OUT = r"D:\Projects\oss-course\docs\02-计划\FidelityGate-通俗说明.docx"
 
 
 def main():
     doc = Document()
     section = setup_document(doc, body_size=11)
-    add_title(doc, "DocGuard 到底是干啥的？",
+    add_title(doc, "FidelityGate 到底是干啥的？",
               "给组员看的大白话版 ｜ 2026-11-04 ｜ 5 分钟看完")
 
     doc.add_heading("先看一个你肯定遇到过的场景", level=1)
@@ -36,7 +36,7 @@ def main():
         "目录是空的，因为忘了加 --toc",
     ], width_cm=16.0)
     add_body(doc, "你只能一页页翻着改，改完还不确定漏没漏。", space_after=4)
-    add_body(doc, "DocGuard 就是干这个的：交作业之前，帮你把这些坑扫一遍。", bold=True)
+    add_body(doc, "FidelityGate 就是干这个的：交作业之前，帮你把这些坑扫一遍。", bold=True)
 
     doc.add_heading("它只做三件事", level=1)
     steps = [
@@ -81,11 +81,11 @@ def main():
     )
 
     doc.add_heading("怎么用", level=1)
-    add_code(doc, "docguard check 我的报告.md      # 先检查 Markdown\n"
-                  "docguard convert 我的报告.md    # 转成 Word（自动套模板）\n"
-                  "docguard verify 我的报告.docx   # 检查 Word 格式")
+    add_code(doc, "fidelitygate check 我的报告.md      # 先检查 Markdown\n"
+                  "fidelitygate convert 我的报告.md    # 转成 Word（自动套模板）\n"
+                  "fidelitygate verify 我的报告.docx   # 检查 Word 格式")
     add_body(doc, "也可以一条命令全跑：")
-    add_code(doc, "docguard all 我的报告.md")
+    add_code(doc, "fidelitygate all 我的报告.md")
     add_body(doc, "跑完打开 report.html，左边是问题列表，右边是预览，点一条跳一行。")
 
     doc.add_heading("它不是什么", level=1)
@@ -110,7 +110,7 @@ def main():
         size=9.5,
     )
     add_body(doc, "现在的工具是“各管一段”，中间那段没人管。"
-                  "DocGuard 就是把“写 → 查 → 转 → 再查 → 交”串起来。", space_after=4)
+                  "FidelityGate 就是把“写 → 查 → 转 → 再查 → 交”串起来。", space_after=4)
 
     doc.add_heading("每个人具体干什么（大白话）", level=1)
     add_table(
@@ -177,7 +177,7 @@ def main():
         ra = pa.add_run("A：" + a)
         set_run_font(ra, "宋体", 10.5)
 
-    add_page_number_footer(section, "DocGuard 通俗说明")
+    add_page_number_footer(section, "FidelityGate 通俗说明")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     doc.save(OUT)
     print("saved:", OUT)

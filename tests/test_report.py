@@ -1,7 +1,7 @@
 import unittest
 
-from docguard.model import Issue
-from docguard.report import format_issues
+from fidelitygate.model import Issue
+from fidelitygate.report import format_issues
 
 
 class ReportTest(unittest.TestCase):

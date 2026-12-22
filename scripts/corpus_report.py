@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from docguard.engine import check_text
+from fidelitygate.engine import check_text
 
 
 def main() -> int:
