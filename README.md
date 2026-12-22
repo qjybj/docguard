@@ -3,7 +3,9 @@
 > **Markdown→DOCX 保真归因与最小修复。**
 > 不只报“字体不对”，而是解释它来自 `docDefaults`、样式继承、主题字体还是局部覆盖，并把同类问题压缩成少数可执行的修复动作。
 
-**曾用名：DocGuard（2026-12 更名为 FidelityGate）。** 原仓库名与 `raccioly/docguard` 冲突；新名字强调项目真正专注的层次：转换保真（fidelity）与质量门禁（gate）。
+**曾用名：DocGuard（2026-12 项目更名为 FidelityGate）。** 原仓库名与 `raccioly/docguard` 冲突；新名字强调项目真正专注的层次：转换保真（fidelity）与质量门禁（gate）。
+
+> GitHub 仓库当前仍以 `qjybj/docguard` 公开（仓库改名待完成）；目标地址为 `qjybj/FidelityGate`，旧地址在改名后会自动重定向。
 
 ## 为什么不是“又一个 Markdown 转 Word 工具”
 
@@ -28,17 +30,26 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 | `verify [--explain]` | 校验 docx 的正文/标题/行距/目录，并给出根因、来源与建议动作 |
 | `repair-plan` | 把保真 Findings 压缩成根因动作（JSON 或文本） |
 | `template-check` | 对 `reference.docx` 做转换契约体检（TPL-001~004） |
-| `template-fix` | 加固模板：浏览器式字体物化、正文样式统一、备份后写回 |
+| `template-fix` | 加固模板：主题字体物化、正文样式统一、备份后写回 |
 | `gui` | Tkinter 简易桌面界面 |
 
 > 0.5.0 的 `verify`、`repair-plan`、`template-check`、`template-fix` 是新的观察/诊断层；原有 `check`/`fix`/`verify` 行为保留兼容。
+
+## 当前研发方向（Issues）
+
+- [#10 保真归因：覆盖 run 级直接格式与字符样式](https://github.com/qjybj/docguard/issues/10) — **已认领 @qjybj**
+- [#11 repair-plan v2：动作覆盖与最小修复集](https://github.com/qjybj/docguard/issues/11)
+- [#12 style-fidelity 基准：模板 × 样式 × pandoc 版本](https://github.com/qjybj/docguard/issues/12)
+- [#13 template-check 扩展：页面、页眉页脚、编号与样式覆盖](https://github.com/qjybj/docguard/issues/13)
+- [#14 可追溯转换：Markdown 行号 ↔ DOCX 段落](https://github.com/qjybj/docguard/issues/14)
 
 ## 快速开始
 
 需要 Python 3.10+。当前 MVP 没有发布到 PyPI，请从仓库安装：
 
 ```powershell
-git clone https://github.com/qjybj/FidelityGate.git
+# 当前公开地址；改名后旧地址会自动重定向
+git clone https://github.com/qjybj/docguard.git FidelityGate
 cd FidelityGate
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
