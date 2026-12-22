@@ -57,14 +57,17 @@ def _print_plan(plan: dict, path: Path) -> None:
         return
     print(
         f"{path}: {plan['total_paragraph_issues']} 个段落问题 → "
-        f"{plan['root_causes']} 个根因动作\n"
+        f"{plan['root_causes']} 个修复动作（总成本 {plan['total_cost']:g}，"
+        f"评估 {plan['candidates_evaluated']} 个候选）\n"
     )
     for action in plan["actions"]:
         print(
             f"[{action['id']}] {action['layer']} / {action['target']} / {action['prop']}  "
-            f"fixes={action['fixes']}  rules={','.join(action['rules'])}"
+            f"fixes={action['fixes']}  cost={action['cost']:g}  "
+            f"rules={','.join(action['rules'])}"
         )
         print(f"    {action['action']}")
+        print(f"    覆盖：{','.join(action['covered_findings'])}")
     print(f"\n{plan['note']}")
 
 
