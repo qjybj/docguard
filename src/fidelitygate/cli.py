@@ -175,7 +175,7 @@ def main(argv=None) -> int:
             return 2
         out = Path(args.out) if args.out else None
         changed, target = template_fix(path, _expectation(args), out=out, apply=args.apply)
-        print(f"已检查/加固 {len(changed)} 个样式：{', '.join(changed) or '（无变化）'}")
+        print(f"已检查/加固 {len(changed)} 项：{', '.join(changed) or '（无变化）'}")
         print(f"输出：{target}")
         return 0
 

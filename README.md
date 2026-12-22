@@ -29,8 +29,8 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 | `fix --preview` | 套用 reference.docx 调用 pandoc 生成 Word 预览（需要本机 pandoc） |
 | `verify [--explain]` | 校验 docx 的正文/标题/行距/目录与 run 级直接覆盖，并给出根因、来源与建议动作 |
 | `repair-plan` | 把保真 Findings 压缩成最小成本的动作集（JSON 或文本） |
-| `template-check` | 对 `reference.docx` 做转换契约体检（TPL-001~004） |
-| `template-fix` | 加固模板：主题字体物化、正文样式统一、备份后写回 |
+| `template-check` | 对 `reference.docx` 做转换契约体检（TPL-001~007） |
+| `template-fix` | 加固模板：主题字体物化、正文样式统一、补页脚页码、题注样式显式化、备份后写回 |
 | `gui` | Tkinter 简易桌面界面 |
 
 > 0.5.0 引入 `verify`、`repair-plan`、`template-check`、`template-fix` 诊断层；0.6.0 新增 CV-006，覆盖 run 级直接格式与字符样式；原有 `check`/`fix`/`verify` 行为保留兼容。
