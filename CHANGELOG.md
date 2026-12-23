@@ -4,6 +4,18 @@
 
 ## 未发布
 
+### Added
+
+- Closes #12
+- 新增 `style-benchmark` 命令：6 个 reference.docx 变体（默认 / 显式字体 / 主题属性残留 / Body Text 偏差 / 缺失样式 / 样式链）× 3 份 Markdown 样例 × 可配置 pandoc 版本的样式保真基准；
+  - 24 个探针（Normal、Body Text、First Paragraph、Heading 1~3、Table Caption、Verbatim Char 的字体/字号/行距 + 目录域），期望值取自 `templates/reference.docx` 的样式契约；
+  - 输出 `report.json` 与 `report.html`，记录 pandoc 版本、日期、git commit、样例 sha256、每个单元格的期望/实际/来源与未覆盖维度；
+  - baseline 与阈值：`benchmarks/style-fidelity/baseline.json`（按 pandoc 版本分组）、`--check` / `--update-baseline`、`max_regressions` / `min_pass_rate` / `required_variants`；
+  - `--pandoc VERSION=PATH` 可重复指定多版本 pandoc；只有一个版本时仍记录实际版本号；
+  - `--oracle com` 用 Word COM 交叉验证样式级字体/字号（Windows + Word 可用时，否则 skipped），边界写入报告。
+- 新增 `benchmarks/style-fidelity/`（样例、baseline 与说明）与独立脚本 `scripts/style_fidelity_benchmark.py`；
+- CI 新增 `style-benchmark` job（安装 pandoc 后运行 `--check` 并上传报告 artifact）。
+
 ### Changed
 
 - `repair-plan` v2：从“同源合并”升级为**候选动作 + 确定性贪心集合覆盖**（#11）；
@@ -16,7 +28,10 @@
 ### Verified
 
 - 新增 6 个测试：主题动作跨组覆盖、成本不足时不选主题动作、Finding 全覆盖且不重复、计划确定性、旧字段兼容、成本模型分层结果
-- 测试：71 passed；`ruff check src tests` 通过
+- 新增 21 个测试（style-fidelity）：6 个变体的预期失败 = 实际失败、契约提取、矩阵聚合、baseline 回归/阈值、报告落盘、oracle 比较与最小 pandoc 集成测试
+- 本地 pandoc 3.13：6 变体 × 24 探针 × 3 样例 = 144 格，117 pass / 27 fail（通过率 0.8125）；6 个变体的预期失败与实际失败全部一致
+- Word COM oracle（本机 Word）：18 个 docx，字体/字号 342 项匹配、0 项不一致；样式存在性差异记入 notes
+- 测试：92 passed；`ruff check src tests scripts` 通过
 
 ## 0.6.0 — 2026-12-22
 

@@ -71,6 +71,34 @@ def _print_plan(plan: dict, path: Path) -> None:
     print(f"\n{plan['note']}")
 
 
+def _print_benchmark(result: dict) -> None:
+    commit = result.get("environment", {}).get("git_commit") or "未知"
+    print(f"style-fidelity 基准（commit {commit}）")
+    for item in result.get("pandoc_versions", []):
+        summary = item["summary"]
+        print(
+            f"\npandoc {item['version']}：pass {summary['pass']} / fail {summary['fail']} / "
+            f"na {summary['na']}，通过率 {summary['pass_rate']}"
+        )
+        for variant, info in item["variant_summary"].items():
+            match = info.get("predictions_match")
+            flag = "预期一致" if match else "预期不一致"
+            print(f"  {variant:<16} pass={info['pass']:<3} fail={info['fail']:<3} {flag}")
+    baseline = result.get("baseline", {})
+    print(
+        f"\nbaseline：{baseline.get('status')}"
+        f"（回归 {len(baseline.get('regressions', []))}，"
+        f"阈值越界 {len(baseline.get('threshold_breaches', []))}）"
+    )
+    oracle = result.get("oracle", {})
+    suffix = f"（{oracle.get('reason')}）" if oracle.get("reason") else ""
+    print(f"oracle：{oracle.get('status')}{suffix}")
+    paths = result.get("report_paths", {})
+    if paths:
+        print(f"报告：{paths.get('json')}")
+        print(f"      {paths.get('html')}")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="fidelitygate", description="FidelityGate：Markdown→DOCX 保真归因与最小修复")
     parser.add_argument("--version", action="version", version=f"fidelitygate {__version__}")
@@ -108,6 +136,28 @@ def main(argv=None) -> int:
     fix.add_argument("--reference", help="reference.docx 模板路径")
     fix.add_argument("--toc", action="store_true", help="生成 Word 时插入目录")
     fix.add_argument("--apply", action="store_true", help="覆盖原文件（先备份 .bak）")
+
+    bench = subparsers.add_parser(
+        "style-benchmark", help="样式保真基准：模板变体 × 样式探针 × pandoc 版本"
+    )
+    bench.add_argument("--out", default=None, help="输出目录（默认 out/style-fidelity）")
+    bench.add_argument("--baseline", default=None, help="baseline.json 路径")
+    bench.add_argument(
+        "--pandoc",
+        action="append",
+        default=[],
+        metavar="VERSION=PATH",
+        help="指定 pandoc（可重复）；未指定时使用 PATH / PANDOC",
+    )
+    bench.add_argument("--variants", default=None, help="只跑指定变体（逗号分隔）")
+    bench.add_argument("--samples", default=None, help="只跑指定样例（逗号分隔）")
+    bench.add_argument(
+        "--oracle", choices=["none", "com"], default="none", help="Word COM 交叉验证（字体/字号）"
+    )
+    bench.add_argument("--check", action="store_true", help="与 baseline 比较，回归时返回非零")
+    bench.add_argument("--update-baseline", action="store_true", help="把本次结果写入 baseline")
+    bench.add_argument("--min-pass-rate", type=float, default=None, help="覆盖通过率阈值")
+    bench.add_argument("--json", action="store_true", help="输出 JSON")
 
     subparsers.add_parser("gui", help="启动图形界面")
 
@@ -177,6 +227,40 @@ def main(argv=None) -> int:
         changed, target = template_fix(path, _expectation(args), out=out, apply=args.apply)
         print(f"已检查/加固 {len(changed)} 个样式：{', '.join(changed) or '（无变化）'}")
         print(f"输出：{target}")
+        return 0
+
+    if args.command == "style-benchmark":
+        from .benchmark import BenchmarkError, BenchmarkOptions, check_status, run_benchmark
+
+        options = BenchmarkOptions(
+            out=Path(args.out) if args.out else None,
+            baseline=Path(args.baseline) if args.baseline else None,
+            update_baseline=args.update_baseline,
+            check=args.check,
+            oracle=args.oracle,
+            pandoc_specs=list(args.pandoc or []),
+            variants=[item.strip() for item in args.variants.split(",") if item.strip()]
+            if args.variants
+            else None,
+            samples=[item.strip() for item in args.samples.split(",") if item.strip()]
+            if args.samples
+            else None,
+            min_pass_rate=args.min_pass_rate,
+        )
+        try:
+            result = run_benchmark(options)
+        except BenchmarkError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            _print_benchmark(result)
+        if args.check:
+            code = check_status(result)
+            if code == 2:
+                print("没有 baseline 可比对：请先运行 --update-baseline", file=sys.stderr)
+            return code
         return 0
 
     if args.command == "fix":

@@ -31,6 +31,7 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 | `repair-plan` | 把保真 Findings 压缩成最小成本的动作集（JSON 或文本） |
 | `template-check` | 对 `reference.docx` 做转换契约体检（TPL-001~004） |
 | `template-fix` | 加固模板：主题字体物化、正文样式统一、备份后写回 |
+| `style-benchmark` | 样式保真基准：模板变体 × 样式探针 × pandoc 版本，输出通过/失败矩阵、JSON/HTML 报告与 baseline |
 | `gui` | Tkinter 简易桌面界面 |
 
 > 0.5.0 引入 `verify`、`repair-plan`、`template-check`、`template-fix` 诊断层；0.6.0 新增 CV-006，覆盖 run 级直接格式与字符样式；原有 `check`/`fix`/`verify` 行为保留兼容。
@@ -39,7 +40,7 @@ FidelityGate 选择更窄的一层：**转换链路上的诊断层**。
 
 - [#10 保真归因：覆盖 run 级直接格式与字符样式](https://github.com/qjybj/docguard/issues/10) — **已实现于 v0.6.0（@qjybj）**
 - [#11 repair-plan v2：动作覆盖与最小修复集](https://github.com/qjybj/docguard/issues/11) — **已合并（PR #15，待发布）**
-- [#12 style-fidelity 基准：模板 × 样式 × pandoc 版本](https://github.com/qjybj/docguard/issues/12)
+- [#12 style-fidelity 基准：模板 × 样式 × pandoc 版本](https://github.com/qjybj/docguard/issues/12) — **已实现（本分支，待评审）**
 - [#13 template-check 扩展：页面、页眉页脚、编号与样式覆盖](https://github.com/qjybj/docguard/issues/13)
 - [#14 可追溯转换：Markdown 行号 ↔ DOCX 段落](https://github.com/qjybj/docguard/issues/14)
 
@@ -117,6 +118,45 @@ fidelitygate template-fix templates/reference.docx --apply
 
 `template-fix --apply` 会先写入 `templates/reference.docx.bak`，再覆盖模板。
 
+## 6. 样式保真基准（style-fidelity）
+
+`verify` 回答"一个 docx 哪里不对"，`style-benchmark` 回答"一个模板变体在某个 pandoc 版本下，哪些样式约定真的生效"。
+
+```powershell
+fidelitygate style-benchmark --out out/style-fidelity
+fidelitygate style-benchmark --check               # 与 baseline 比较，有回归或阈值越界返回 1
+fidelitygate style-benchmark --update-baseline     # 把当前矩阵写成 baseline
+fidelitygate style-benchmark --oracle com          # 额外用 Word COM 交叉验证字体/字号
+fidelitygate style-benchmark --pandoc 3.13=D:\tools\pandoc\pandoc.exe `
+                             --pandoc 2.19=C:\tools\pandoc-2.19\pandoc.exe
+```
+
+- **样例**：`benchmarks/style-fidelity/samples/` 里 3 份 Markdown（正文、标题、表格/题注/代码/目录）。转换统一带 `--toc`，所以目录域也进入矩阵。
+- **模板变体（6 个）**：默认、显式字体、主题属性残留、Body Text 偏差、缺失样式、样式链。变体不落库，由 `src/fidelitygate/benchmark/variants.py` 确定性生成到 `out/style-fidelity/variants/`。
+- **探针（24 格）**：Normal / Body Text / First Paragraph / Heading 1~3 / Table Caption / Verbatim Char 的字体、字号、行距，以及 `toc.present`。期望值取自基准模板 `templates/reference.docx` 的样式约定。
+- **输出**：`report.json`（完整矩阵、每格的期望/实际/来源、变体预期失败是否一致、pandoc 版本、日期、git commit、样例 sha256、baseline 比较）与 `report.html`（可视化矩阵）。
+- **baseline 与阈值**：`benchmarks/style-fidelity/baseline.json` 按 pandoc 版本记录矩阵与通过率；阈值字段为 `max_regressions`、`min_pass_rate`、`required_variants`（默认要求 `default` 与 `explicit-font` 两个变体零失败）。`--check` 在回归数超过 `max_regressions`、通过率低于 `min_pass_rate` 或必需变体出现失败时返回 1。
+- **可复现**：样例与契约记录 sha256；变体由代码生成；报告记录 pandoc 实际版本、Python、平台与 commit。
+
+### 新增模板变体
+
+1. 在 `src/fidelitygate/benchmark/variants.py` 的 `VARIANTS` 里加一个 `VariantSpec`（`id` / `title` / `description` / `expected_failures`）。
+2. 在同文件加一个 builder `_build_xxx(base, dest)` 并注册到 `BUILDERS`。
+3. 用 `--variants default,<新id>` 只跑这两个变体检查；如果 `expected_failures` 与实测不一致，报告里的"预期失败"会显示不一致。
+4. 确认是有意改变矩阵后，跑 `--update-baseline` 提交新的 baseline。
+
+### 新增 pandoc 版本
+
+把另一版 pandoc 解压到任意目录，用 `--pandoc <版本标签>=<可执行文件路径>` 传入（可重复）；不传时使用 `PANDOC` 环境变量 / `D:\tools\pandoc\...` / PATH 上的当前版本。只有一个版本时基准照常生成报告并记录实际版本；要比较差异就追加第二版并重跑 `--update-baseline`（`reported_version` 会记录真实版本号）。
+
+### 不覆盖的样式维度
+
+run 级直接格式与字符样式覆盖、页眉/页脚/页码与分节、表格边框/列宽/三线表、自动编号与字段、图片/公式/文本框、渲染后的视觉结果、Word/WPS/LibreOffice 的渲染差异。完整列表在 `report.json` 的 `uncovered_dimensions` 与 [`benchmarks/style-fidelity/README.md`](benchmarks/style-fidelity/README.md)。
+
+### Word COM oracle
+
+`--oracle com` 在 Windows + 已安装 Word 的机器上读取样式级 `Font.Name`、`Font.NameFarEast`、`Font.Size`，与 FidelityGate 的有效值逐项比对；非 Windows / 无 Word 时报告标注 `skipped`，不影响其它结果。它只作开发期交叉验证，CI 不依赖 Word。边界：只比样式级字体/字号，不比行距、run 级直接格式、页眉页脚与渲染结果；中文 Word 的内置样式名与英文别名双查；主题回退差异单独记入 `notes`，不计入 mismatch。
+
 ## 工作流
 
 ```text
@@ -146,6 +186,7 @@ fixed.md ──pandoc + reference.docx──▶ docx
 - `template-fix` 只做可解释的模板加固，不创建缺失样式，也不改页面设置。
 - `ST-004` 仍是简化的 GB/T 7714 检查，不是完整文献著录解析；需要更强的文献检查可使用 `gbt7714-2025-check`。
 - GUI 目前对应的是原有的检查/修复/校验入口；新增诊断命令以 CLI 为主。
+- `style-benchmark` 只比较样式级有效值与 TOC 域，不渲染页面；不覆盖 run 级直接格式、页眉页脚、表格边框、编号与字段（完整列表见基准的 `uncovered_dimensions`）。
 
 ## 与相关项目的关系
 
@@ -167,7 +208,7 @@ pytest -q
 ruff check src tests scripts
 ```
 
-当前测试数：65（2026-12-22）。部分测试依赖仓库内的 `templates/reference.docx`。
+当前测试数：92（2026-12-23）。部分测试依赖仓库内的 `templates/reference.docx`；pandoc 集成测试在找不到 pandoc 时自动跳过。
 
 打包 Windows 单文件 exe：
 
